@@ -115,11 +115,57 @@ def get_foreground_window_handle() -> int:
     return user32.GetForegroundWindow()
 
 
-def set_foreground_window(hwnd: int):
+def set_foreground_window(hwnd: int) -> bool:
+    """Sets the given window handle to the foreground with robust focus-stealing bypass."""
+    return focus_window_robust(hwnd)
+
+
+def focus_window_robust(hwnd: int) -> bool:
+    """
+    Guarantees the target window is restored and brought to the active foreground,
+    bypassing Windows focus-stealing prevention.
+    """
+    if not hwnd or not user32.IsWindow(hwnd):
+        return False
     try:
+        cur_fore = user32.GetForegroundWindow()
+        if cur_fore == hwnd:
+            return True
+
+        # SW_RESTORE = 9
+        user32.ShowWindow(hwnd, 9)
+
+        kernel32 = ctypes.windll.kernel32
+        cur_tid = kernel32.GetCurrentThreadId()
+        fore_tid = user32.GetWindowThreadProcessId(cur_fore, None) if cur_fore else 0
+        target_tid = user32.GetWindowThreadProcessId(hwnd, None)
+
+        attached_fore = False
+        attached_target = False
+
+        if fore_tid and fore_tid != cur_tid:
+            user32.AttachThreadInput(cur_tid, fore_tid, True)
+            attached_fore = True
+
+        if target_tid and target_tid != cur_tid:
+            user32.AttachThreadInput(cur_tid, target_tid, True)
+            attached_target = True
+
         user32.SetForegroundWindow(hwnd)
+        user32.BringWindowToTop(hwnd)
+
+        if attached_fore:
+            user32.AttachThreadInput(cur_tid, fore_tid, False)
+        if attached_target:
+            user32.AttachThreadInput(cur_tid, target_tid, False)
+
+        return True
     except Exception:
-        pass
+        try:
+            user32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+        return False
 
 
 def map_vk_to_scancode(vk_code: int) -> int:

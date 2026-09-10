@@ -39,6 +39,12 @@ class TestCSVEngine(unittest.TestCase):
         row_1 = self.engine.interpolate_text(text_template, 1)
         self.assertEqual(row_1, "User: john_doe | Email: john@domain.org")
 
+    def test_case_insensitive_interpolation(self):
+        self.engine.load_file(self.temp_file.name)
+        text_template = "User: {{UserName}} | Email: {{EMAIL}}"
+        row_0 = self.engine.interpolate_text(text_template, 0)
+        self.assertEqual(row_0, "User: polash | Email: polash@example.com")
+
     def test_missing_variable_validation(self):
         self.engine.load_file(self.temp_file.name)
         unmapped = self.engine.validate_variables("{{username}} {{non_existent}}")

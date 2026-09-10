@@ -17,6 +17,7 @@ from shohoj_macro.utils.win32_input import (
     get_foreground_window_title,
     get_foreground_window_handle,
     set_foreground_window,
+    focus_window_robust,
     set_input_blocked,
     get_cursor_pos,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "get_foreground_window_title",
     "get_foreground_window_handle",
     "set_foreground_window",
+    "focus_window_robust",
     "set_input_blocked",
     "get_cursor_pos",
     "init_dpi_awareness",

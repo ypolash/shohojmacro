@@ -583,7 +583,7 @@ class OperationStudioPanel(ctk.CTkFrame):
             self.orchestrator.player.resume()
 
         if self.log_panel:
-            self.log_panel.log(f"Marked Row Complete ('{conf_word}'). Resuming...", "SUCCESS")
+            self.log_panel.log(f"Marked Row Complete ('{conf_word}'). Refocusing target & advancing...", "SUCCESS")
 
     def stop_op(self):
         self.orchestrator.stop()

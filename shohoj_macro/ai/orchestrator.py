@@ -17,6 +17,15 @@ from shohoj_macro.ai.openrouter_client import OpenRouterClient
 from shohoj_macro.ai.captcha_solver import ReCaptchaSolver
 from shohoj_macro.core.storage import MacroStorage
 from shohoj_macro.core.settings_manager import SettingsManager
+from shohoj_macro.utils.win32_input import (
+    get_foreground_window_handle,
+    get_foreground_window_title,
+    focus_window_robust,
+    send_key_down,
+    send_key_up,
+    send_key_press,
+    send_smart_text,
+)
 
 try:
     import winsound
@@ -53,6 +62,8 @@ class OperationOrchestrator:
         self._is_waiting_manual = False
         self._current_conf_word = "Polash"
         self._current_action = "➡️ Move to Next Row"
+        self.app_hwnd: Optional[int] = None
+        self._target_hwnd: Optional[int] = None
 
         self.on_log: Optional[Callable[[str], None]] = None
         self.on_supervised_intercept: Optional[Callable[[MacroEvent, Callable[[bool], None]], None]] = None
@@ -83,8 +94,47 @@ class OperationOrchestrator:
         """Returns True if the orchestrator is currently waiting for user verification."""
         return self._is_waiting_manual
 
-    def resume_manual_step(self, conf_word: str = "Polash", action: str = "➡️ Move to Next Row"):
+    def set_target_hwnd(self, hwnd: int):
+        """Explicitly sets the target window handle to refocus before actions."""
+        if hwnd:
+            self._target_hwnd = hwnd
+
+    def _refocus_target_window(self):
+        """Ensures the target application or browser window is restored to foreground."""
+        if getattr(self.cdp, '_connected', False) and hasattr(self.cdp, 'bring_to_front'):
+            try:
+                self.cdp.bring_to_front()
+            except Exception:
+                pass
+
+        if self._target_hwnd:
+            focus_window_robust(self._target_hwnd)
+
+    def _navigate_active_browser(self, url: str):
+        """Navigates active browser window to URL by focusing address bar (Ctrl+L)."""
+        if not url:
+            return
+        try:
+            self._refocus_target_window()
+            time.sleep(0.2)
+            VK_CONTROL = 0x11
+            VK_L = 0x4C
+            VK_RETURN = 0x0D
+            send_key_down(VK_CONTROL)
+            send_key_press(VK_L, hold_ms=35)
+            send_key_up(VK_CONTROL)
+            time.sleep(0.2)
+            send_smart_text(url, wpm=160, auto_clear_first=False)
+            time.sleep(0.1)
+            send_key_press(VK_RETURN, hold_ms=45)
+            time.sleep(1.5)
+        except Exception as e:
+            self.log(f"Active browser navigation warning: {e}", "WARNING")
+
+    def resume_manual_step(self, conf_word: str = "Polash", action: str = "➡️ Move to Next Row", target_hwnd: Optional[int] = None):
         """Called by GUI or Floating HUD when the user completes manual interaction."""
+        if target_hwnd:
+            self._target_hwnd = target_hwnd
         if conf_word:
             self._current_conf_word = conf_word
         if action:
@@ -267,25 +317,17 @@ class OperationOrchestrator:
                     if getattr(self.cdp, 'ws_url', None) and hasattr(self.cdp, 'is_alive'):
                         is_current_alive = self.cdp.is_alive()
 
-                    # If not alive or fresh profile needed, search and poll for the newly opened browser
-                    if not is_current_alive:
-                        self.log("Waiting for fresh NST browser profile to open...", "INFO")
-                        found_ws = None
-                        for poll_idx in range(30):
-                            if self._stop_requested:
-                                break
-                            found_ws = self.nst.find_running_browser_ws_url()
-                            if found_ws:
-                                break
-                            time.sleep(0.5)
-
+                    # Only probe for fresh browser port if this macro actually requires CDP actions
+                    if not is_current_alive and needs_cdp:
+                        self.log("Probing for running browser debugging port...", "INFO")
+                        found_ws = self.nst.find_running_browser_ws_url()
                         if found_ws:
                             self.cdp.connect(found_ws)
-                            self.log(f"✅ Connected to fresh browser profile at {found_ws}", "SUCCESS")
+                            self.log(f"✅ Connected to browser at {found_ws}", "SUCCESS")
                         else:
-                            self.log("⚠️ No active browser profile detected after waiting. Operating on active window.", "WARNING")
+                            self.log("⚠️ No active browser profile detected. Operating on active window.", "WARNING")
 
-                time.sleep(0.5)
+                time.sleep(0.3)
 
                 # PHASE 3: Navigation & Dynamic Event Interpolation
                 if target_url and getattr(self.cdp, 'ws_url', None):
@@ -300,17 +342,30 @@ class OperationOrchestrator:
                     except Exception as nav_err:
                         self.log(f"CDP Navigation warning ({nav_err}). Continuing on active page...", "WARNING")
                 elif target_url:
-                    self.log("Browser profile not connected via CDP. Operating on active window.", "INFO")
+                    self.log(f"Operating on active window for {target_url}.", "INFO")
+                    self._refocus_target_window()
+                    time.sleep(0.3)
+                    # For subsequent rows, re-navigate active browser to target_url
+                    if curr_row > start_row:
+                        self._navigate_active_browser(target_url)
+                else:
+                    self._refocus_target_window()
+                    time.sleep(0.2)
 
-                # Clone template and interpolate variables
+                # Clone template and interpolate variables using CSVDataEngine's smart matching
                 events = copy.deepcopy(template_events)
                 for ev in events:
                     if ev.text and "{{" in ev.text:
-                        for k, v in raw_data.items():
-                            if v is not None:
-                                ev.text = ev.text.replace(f"{{{{{k}}}}}", str(v))
+                        ev.text = self.excel.interpolate_text(ev.text, internal_idx)
 
-                self.log("Executing Form-Fill Actions...")
+                # Synchronize current row index with player's CSV engine
+                if hasattr(self.player, 'csv_engine') and self.player.csv_engine:
+                    self.player.csv_engine.current_row_idx = internal_idx
+
+                self.log(f"Executing Form-Fill Actions for Row {display_row}...")
+                self._refocus_target_window()
+                time.sleep(0.3)
+
                 self.player.load_events(events)
                 self.player.play(loops=1, auto_csv_loops=False)
 
@@ -352,8 +407,15 @@ class OperationOrchestrator:
                         except Exception:
                             pass
 
-                    # Block until user hits Done (F9) or Stop
-                    self._manual_resume_event.wait()
+                    # Block until user hits Done (F9) or Stop, tracking target window while user interacts
+                    while not self._manual_resume_event.is_set() and not self._stop_requested:
+                        fg = get_foreground_window_handle()
+                        if fg:
+                            fg_title = get_foreground_window_title().lower()
+                            if "shohoj macro" not in fg_title and (not self.app_hwnd or fg != self.app_hwnd):
+                                self._target_hwnd = fg
+                        self._manual_resume_event.wait(timeout=0.2)
+
                     self._is_waiting_manual = False
 
                     if self._stop_requested:
@@ -430,7 +492,13 @@ class OperationOrchestrator:
                     self._is_waiting_manual = True
                     self._manual_resume_event.clear()
                     self._notify_state("WAITING_MANUAL", display_row, end_row)
-                    self._manual_resume_event.wait()
+                    while not self._manual_resume_event.is_set() and not self._stop_requested:
+                        fg = get_foreground_window_handle()
+                        if fg:
+                            fg_title = get_foreground_window_title().lower()
+                            if "shohoj macro" not in fg_title and (not self.app_hwnd or fg != self.app_hwnd):
+                                self._target_hwnd = fg
+                        self._manual_resume_event.wait(timeout=0.2)
                     self._is_waiting_manual = False
                     if self._stop_requested:
                         break

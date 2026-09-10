@@ -109,6 +109,16 @@ class CSVDataEngine:
         except ImportError:
             date_parser = None
 
+        def _get_case_insensitive_val(key: str) -> Optional[str]:
+            if key in row_data and row_data[key] is not None:
+                return str(row_data[key])
+            norm_target = key.lower().replace(" ", "").replace("_", "").replace("-", "")
+            for k, v in row_data.items():
+                if k and k.lower().replace(" ", "").replace("_", "").replace("-", "") == norm_target:
+                    if v is not None:
+                        return str(v)
+            return None
+
         def _replacer(match):
             full_var = match.group(1).strip()
             
@@ -118,9 +128,9 @@ class CSVDataEngine:
                 var_name = var_name.strip()
                 fmt = fmt.strip()
                 
-                raw_val = row_data.get(var_name, "")
+                raw_val = _get_case_insensitive_val(var_name)
                 if not raw_val:
-                    return raw_val
+                    return ""
                     
                 try:
                     if date_parser:
@@ -137,7 +147,8 @@ class CSVDataEngine:
             else:
                 var_name = full_var
 
-            return row_data.get(var_name, match.group(0))
+            val = _get_case_insensitive_val(var_name)
+            return val if val is not None else match.group(0)
 
         return re.sub(r"\{\{([^}]+)\}\}", _replacer, template_text)
 

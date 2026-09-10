@@ -363,6 +363,7 @@ class ShohojMacroStudio(ctk.CTk):
             on_switch_to_builder=lambda: self._switch_mode("builder"),
         )
         self.ops_panel.pack(fill="x")
+        self.orchestrator.app_hwnd = self.winfo_id()
 
         # Link log panel & orchestrator callbacks
         self.ops_panel.log_panel = self.log_panel
