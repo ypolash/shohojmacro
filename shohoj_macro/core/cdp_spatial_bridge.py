@@ -240,8 +240,19 @@ class CDPSpatialBridge:
                 context = browser.contexts[0] if browser.contexts else browser.new_context()
                 valid_pages = [page for page in context.pages if not page.url.startswith("chrome-extension://")]
                 page = valid_pages[-1] if valid_pages else context.new_page()
-                try: page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                except Exception as e: print(f"[CDP Bridge] Navigation timeout/error (ignoring): {e}")
+                try:
+                    # If page is already on this base URL, force a reload to reset form inputs
+                    current_base = page.url.split('#')[0].rstrip('/')
+                    target_base = url.split('#')[0].rstrip('/')
+                    if current_base == target_base and page.url != "about:blank":
+                        print(f"[CDP Bridge] Same-page navigation detected ({target_base}). Reloading page to reset form...")
+                        try:
+                            page.reload(wait_until="domcontentloaded", timeout=20000)
+                        except Exception as reload_err:
+                            print(f"[CDP Bridge] Page reload warning: {reload_err}")
+                    page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                except Exception as e:
+                    print(f"[CDP Bridge] Navigation timeout/error (ignoring): {e}")
             finally:
                 browser.close()
                 

@@ -3,16 +3,20 @@ import requests
 import re
 import os
 import sys
+import time
+import zipfile
 import subprocess
 import tempfile
 from typing import Optional, Dict, Any, Callable
 from shohoj_macro.version import __version__, __github__, __repo__
 
 def parse_version_tuple(v_str: str) -> tuple:
-    """Parses a version string like 'v2.5.0' or '2.5.0' into a numeric tuple (2, 5, 0)."""
-    clean = re.sub(r'[^0-9.]', '', v_str)
+    """Parses a version string like 'v2.5.0', '2.5.0', or '2.7' into a normalized 3-part numeric tuple (2, 5, 0)."""
+    clean = re.sub(r'[^0-9.]', '', str(v_str))
     parts = [int(p) for p in clean.split('.') if p.isdigit()]
-    return tuple(parts)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
 
 class UpdateChecker:
     """
@@ -120,29 +124,95 @@ class UpdateChecker:
         return None
 
     @classmethod
-    def trigger_auto_update(cls, download_url: str, app_dir: Optional[str] = None):
-        """Downloads the new release zip and executes the background batch updater."""
-        if not app_dir:
-            app_dir = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.abspath(".")
-            
+    def download_update_package(
+        cls,
+        download_url: str,
+        progress_callback: Optional[Callable[[int, int, float], None]] = None,
+        cancel_event: Optional[threading.Event] = None
+    ) -> str:
+        """
+        Downloads the release zip in chunks, reporting progress.
+        Returns the path to the verified downloaded zip file.
+        """
         temp_dir = tempfile.gettempdir()
         zip_path = os.path.join(temp_dir, "shohoj_update.zip")
+        if os.path.exists(zip_path):
+            try:
+                os.remove(zip_path)
+            except Exception:
+                pass
+
+        headers = {"User-Agent": f"ShohojMacro-Updater/{__version__}"}
+        res = requests.get(download_url, headers=headers, stream=True, timeout=(10.0, 60.0))
+        res.raise_for_status()
+
+        total_bytes = int(res.headers.get("content-length", 0))
+        downloaded = 0
+        chunk_size = 262144  # 256 KB
+        start_time = time.time()
+        last_speed_check = start_time
+        bytes_since_last_check = 0
+        current_speed = 0.0
+
+        with open(zip_path, "wb") as f:
+            for chunk in res.iter_content(chunk_size=chunk_size):
+                if cancel_event and cancel_event.is_set():
+                    f.close()
+                    try:
+                        os.remove(zip_path)
+                    except Exception:
+                        pass
+                    raise Exception("Update download cancelled by user.")
+
+                if chunk:
+                    f.write(chunk)
+                    downloaded += len(chunk)
+                    bytes_since_last_check += len(chunk)
+
+                    now = time.time()
+                    elapsed = now - last_speed_check
+                    if elapsed >= 0.5:
+                        current_speed = bytes_since_last_check / elapsed
+                        last_speed_check = now
+                        bytes_since_last_check = 0
+
+                    if progress_callback:
+                        progress_callback(downloaded, total_bytes, current_speed)
+
+        # Validate ZIP
+        if not zipfile.is_zipfile(zip_path):
+            try:
+                os.remove(zip_path)
+            except Exception:
+                pass
+            raise ValueError("Downloaded file is not a valid zip archive or is corrupted.")
+
+        return zip_path
+
+    @classmethod
+    def launch_updater_batch(cls, zip_path: str, app_dir: Optional[str] = None):
+        """Creates and launches the batch updater script, then terminates the current app."""
+        if not app_dir:
+            app_dir = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.abspath(".")
+
+        temp_dir = tempfile.gettempdir()
         extract_dir = os.path.join(temp_dir, "shohoj_extracted")
         bat_path = os.path.join(temp_dir, "apply_shohoj_update.bat")
-        
-        # Download ZIP
-        print(f"[UpdateChecker] Downloading update from {download_url}...")
-        res = requests.get(download_url, stream=True, timeout=30.0)
-        res.raise_for_status()
-        with open(zip_path, "wb") as f:
-            for chunk in res.iter_content(chunk_size=8192):
-                f.write(chunk)
-                
-        # Write updater script
+
+        # Write updater script with tasklist process termination wait loop
         bat_script = f"""@echo off
 title Updating Shohoj Macro...
 echo Waiting for Shohoj Macro to close...
-timeout /t 2 /nobreak > NUL
+
+:wait_loop
+tasklist /fi "imagename eq ShohojMacro.exe" 2>nul | findstr /i "ShohojMacro.exe" >nul
+if not errorlevel 1 (
+    timeout /t 1 /nobreak >nul
+    goto wait_loop
+)
+
+timeout /t 1 /nobreak >nul
+
 if exist "{extract_dir}" rmdir /s /q "{extract_dir}"
 echo Extracting update package...
 powershell -NoProfile -Command "Expand-Archive -Path '{zip_path}' -DestinationPath '{extract_dir}' -Force"
@@ -163,7 +233,13 @@ rmdir /s /q "{extract_dir}" 2>nul
 """
         with open(bat_path, "w", encoding="utf-8") as f:
             f.write(bat_script)
-            
+
         # Launch updater batch file and quit app
         subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=subprocess.CREATE_NEW_CONSOLE)
         sys.exit(0)
+
+    @classmethod
+    def trigger_auto_update(cls, download_url: str, app_dir: Optional[str] = None):
+        """Downloads the new release zip and executes the background batch updater."""
+        zip_path = cls.download_update_package(download_url)
+        cls.launch_updater_batch(zip_path, app_dir)

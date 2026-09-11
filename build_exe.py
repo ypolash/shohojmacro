@@ -44,6 +44,8 @@ def build_executable():
         "--add-data", "assets;assets",
         # Collect all shohoj_macro modules
         "--collect-all", "shohoj_macro",
+        # Collect playwright
+        "--collect-all", "playwright",
         # Hidden imports
         "--hidden-import", "PIL",
         "--hidden-import", "PIL._tkinter_finder",
@@ -54,6 +56,12 @@ def build_executable():
         "--hidden-import", "numpy",
         "--hidden-import", "customtkinter",
         "--hidden-import", "openpyxl",
+        "--hidden-import", "playwright",
+        "--hidden-import", "playwright.sync_api",
+        "--hidden-import", "speech_recognition",
+        "--hidden-import", "pydub",
+        "--hidden-import", "httpx",
+        "--hidden-import", "pyautogui",
         "--hidden-import", "shohoj_macro",
         "--hidden-import", "shohoj_macro.ai",
         "--hidden-import", "shohoj_macro.core",

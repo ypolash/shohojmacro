@@ -3,6 +3,7 @@ Ring-Buffered Real-Time Execution Log
 Displays timestamped macro execution activity with color-coded badges.
 """
 
+import threading
 import tkinter as tk
 import customtkinter as ctk
 from datetime import datetime
@@ -64,7 +65,11 @@ class PlaybackLogPanel(GlassCard):
         self._line_count = 0
 
     def log(self, message: str, level: str = "INFO"):
-        """Appends a new line to the execution log."""
+        """Appends a new line to the execution log thread-safely."""
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda: self.log(message, level))
+            return
+
         self.text_widget.config(state="normal")
         timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
 
@@ -82,7 +87,13 @@ class PlaybackLogPanel(GlassCard):
         self.text_widget.config(state="disabled")
 
     def clear(self):
+        """Clears the log buffer thread-safely."""
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, self.clear)
+            return
+
         self.text_widget.config(state="normal")
         self.text_widget.delete("1.0", "end")
         self._line_count = 0
         self.text_widget.config(state="disabled")
+

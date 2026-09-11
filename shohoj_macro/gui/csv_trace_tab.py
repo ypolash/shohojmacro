@@ -3,6 +3,7 @@ CSV Data Trace Tab Frame (v3.0 Enterprise)
 Provides real-time spreadsheet tracking, row status highlighting, and live statistics inside Operations Studio.
 """
 
+import threading
 import tkinter as tk
 from tkinter import ttk
 import customtkinter as ctk
@@ -290,6 +291,10 @@ class CSVTraceTabFrame(ctk.CTkFrame):
 
     def load_dataset(self):
         """Populates the treeview with loaded CSV/Excel dataset rows."""
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, self.load_dataset)
+            return
+
         # Clear existing items
         for item in self.tree.get_children():
             self.tree.delete(item)
@@ -352,6 +357,10 @@ class CSVTraceTabFrame(ctk.CTkFrame):
 
     def update_row_status(self, row_idx: int, status: str):
         """Updates a single row in the treeview live."""
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda: self.update_row_status(row_idx, status))
+            return
+
         iid = str(row_idx + 1)
         if self.tree.exists(iid):
             cur_vals = list(self.tree.item(iid, "values"))
@@ -369,6 +378,10 @@ class CSVTraceTabFrame(ctk.CTkFrame):
 
     def set_active_row(self, row_idx: int):
         """Highlights the currently processing working row."""
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda: self.set_active_row(row_idx))
+            return
+
         iid = str(row_idx + 1)
         if self.tree.exists(iid):
             vals = list(self.tree.item(iid, "values"))

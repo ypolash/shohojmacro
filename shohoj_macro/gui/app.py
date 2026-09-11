@@ -162,11 +162,11 @@ class ShohojMacroStudio(ctk.CTk):
             
             if res is True:
                 try:
-                    self.log_panel.log(f"Downloading and applying update v{ver}...", "INFO")
-                    from shohoj_macro.core.updater import UpdateChecker
-                    UpdateChecker.trigger_auto_update(download_url)
+                    self.log_panel.log(f"Launching Auto-Updater for v{ver}...", "INFO")
+                    from shohoj_macro.gui.update_dialog import UpdateDownloadDialog
+                    UpdateDownloadDialog(self, update_info)
                 except Exception as e:
-                    messagebox.showerror("Update Error", f"Failed to auto-update: {e}\nOpening browser instead.")
+                    messagebox.showerror("Update Error", f"Failed to start updater: {e}\nOpening browser instead.")
                     import webbrowser
                     webbrowser.open(url)
             elif res is False:
@@ -382,10 +382,12 @@ class ShohojMacroStudio(ctk.CTk):
                 self.log_panel.log(f"Start Row set to {row_num} from CSV trace.", "INFO")
 
     def _on_op_execution_state_change(self, state: str, curr_row: int = 0, tot_rows: int = 0):
-        if hasattr(self, 'ops_panel'):
-            self.ops_panel.set_execution_state(state, curr_row, tot_rows)
-        if hasattr(self, 'csv_trace_tab') and state == "RUNNING" and curr_row > 0:
-            self.csv_trace_tab.set_active_row(curr_row - 1)
+        def _update():
+            if hasattr(self, 'ops_panel'):
+                self.ops_panel.set_execution_state(state, curr_row, tot_rows)
+            if hasattr(self, 'csv_trace_tab') and state == "RUNNING" and curr_row > 0:
+                self.csv_trace_tab.set_active_row(curr_row - 1)
+        self.after(0, _update)
 
     def _build_ai_mode(self):
         lbl = ctk.CTkLabel(self.frame_ai, text="🧠 AI Co-Pilot Studio", font=ctk.CTkFont(size=20, weight="bold"))
