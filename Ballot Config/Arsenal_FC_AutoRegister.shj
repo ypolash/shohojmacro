@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "name": "Arsenal FC Account Registration - 2-Step AutoFill (No Checkbox / No Submit)",
+    "version": "1.0.0",
+    "description": "2-Step automated registration form fill for Arsenal FC (myaccount.arsenal.com/sign-up). Step 1: Date of birth (dd/mm/yyyy). Step 2: First name, Last name, Email address, Password. Does NOT tick the 'link a company' checkbox and does NOT click any Continue/Submit button.",
+    "target_url": "https://myaccount.arsenal.com/sign-up",
+    "steps": 2,
+    "event_count": 5
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"dd/mm/yyyy\" i], input[name*=\"birth\" i], input[id*=\"birth\" i], input[name*=\"dob\" i], input[id*=\"dob\" i], input[aria-label*=\"Date of birth\" i], input[type=\"date\"]",
+      "text": "{{DOB|DD/MM/YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Fill Date of birth (dd/mm/yyyy) - does NOT click Continue"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"firstName\" i], input[id*=\"firstName\" i], input[name*=\"first_name\" i], input[id*=\"first_name\" i], input[name=\"givenName\" i], input[id=\"givenName\" i], input[aria-label*=\"First name\" i], input[placeholder*=\"First name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type First name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"lastName\" i], input[id*=\"lastName\" i], input[name*=\"last_name\" i], input[id*=\"last_name\" i], input[name=\"surname\" i], input[id=\"surname\" i], input[aria-label*=\"Last name\" i], input[placeholder*=\"Last name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type Last name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"email\"], input[name*=\"email\" i], input[id*=\"email\" i], input[aria-label*=\"Email address\" i], input[placeholder*=\"Email address\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type Email address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"password\"], input[name*=\"password\" i], input[id*=\"password\" i], input[aria-label*=\"Password\" i], input[placeholder*=\"Password\" i]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type Password (does NOT tick checkbox and does NOT click CONTINUE)"
+    }
+  ]
+}
+

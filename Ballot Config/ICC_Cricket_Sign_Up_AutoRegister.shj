@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "name": "ICC Cricket Sign Up Registration Automation",
+    "version": "2.7.0",
+    "description": "Rebuilt resilient Step 1 automated sign-up for ICC Cricket / Ticketpro Azure AD B2C. Handles initial sign-up link, first/last name input, email verification flow, country & favourite team selection, password credentials, terms agreements, and final account creation.",
+    "event_count": 12
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#createAccount, a[id=\"createAccount\" i], a:has-text(\"Sign up now\"), a:has-text(\"Sign up\"), button:has-text(\"Sign up now\"), button:has-text(\"Sign up\")",
+      "text": "",
+      "delay_after_ms": 1200,
+      "error_policy": "skip",
+      "comment": "[Step 1] Click 'Sign Up' link (if on auth page)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#givenName, input[id=\"givenName\" i], input[name=\"givenName\" i], input[placeholder*=\"First Name\" i], input[placeholder*=\"First name\" i], input[aria-label*=\"First Name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#surname, input[id=\"surname\" i], input[name=\"surname\" i], input[placeholder*=\"Last Name\" i], input[placeholder*=\"Last name\" i], input[placeholder*=\"Surname\" i], input[aria-label*=\"Last Name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email, input[id=\"email\" i], input[name=\"email\" i], input[type=\"email\"], input[placeholder*=\"Email\" i], input[aria-label*=\"Email\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email_ver_but_send, button[id*=\"email_ver_but_send\" i], button:has-text(\"Send verification code\"), button:has-text(\"Send code\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "skip",
+      "comment": "[Step 1] Click 'Send verification code' button"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#countryAlpha2, select[id=\"countryAlpha2\" i], select[name*=\"country\" i], div:has-text(\"Country\") select, [aria-label*=\"Country\" i]",
+      "text": "{{Country|United Kingdom}}",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#extension_favorites_team, select[id=\"extension_favorites_team\" i], select[name*=\"team\" i], div:has-text(\"Favourite Team\") select, [aria-label*=\"Favourite Team\" i]",
+      "text": "England Men",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Favourite Team (England Men)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#newPassword, input[id=\"newPassword\" i], input[name=\"newPassword\" i], input[placeholder*=\"Password\" i], input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#reenterPassword, input[id=\"reenterPassword\" i], input[name=\"reenterPassword\" i], input[placeholder*=\"Confirm\" i], input[placeholder*=\"Reenter\" i], input[type=\"password\"]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#extension_termsAndPolicy_true, input[id=\"extension_termsAndPolicy_true\" i], input[type=\"checkbox\"][id*=\"terms\" i], input[type=\"checkbox\"][name*=\"terms\" i], label[for*=\"terms\" i]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Check Terms & Conditions"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#extension_marketing_iccContact_true, input[id=\"extension_marketing_iccContact_true\" i], input[type=\"checkbox\"][id*=\"marketing\" i], input[type=\"checkbox\"][name*=\"marketing\" i], label[for*=\"marketing\" i]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Check Marketing Updates"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#continue, button#continue, button[id=\"continue\" i], button:has-text(\"Create\"), button:has-text(\"Continue\"), button[type=\"submit\"]",
+      "text": "",
+      "delay_after_ms": 1500,
+      "error_policy": "skip",
+      "comment": "[Step 1] Click 'Create' / 'Continue' Button"
+    }
+  ]
+}

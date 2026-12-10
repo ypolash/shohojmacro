@@ -1,6 +1,6 @@
 """
-Ring-Buffered Real-Time Execution Log
-Displays timestamped macro execution activity with color-coded badges.
+Ring-Buffered Real-Time Execution Log (v3.0.0 Modernized)
+Displays timestamped macro execution activity with color-coded badges and Cascadia font.
 """
 
 import threading
@@ -19,7 +19,7 @@ class PlaybackLogPanel(GlassCard):
 
         # Header
         self.header_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.header_frame.pack(fill="x", padx=12, pady=(10, 4))
+        self.header_frame.pack(fill="x", padx=12, pady=(10, 6))
 
         self.title_label = ctk.CTkLabel(
             self.header_frame,
@@ -31,36 +31,49 @@ class PlaybackLogPanel(GlassCard):
 
         self.btn_clear = ctk.CTkButton(
             self.header_frame,
-            text="Clear",
-            width=48,
-            height=22,
-            corner_radius=6,
+            text="Clear Log",
+            width=68,
+            height=24,
+            corner_radius=10,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
-            hover_color="#333A4D",
-            font=ctk.CTkFont(size=10),
+            hover_color=GlassTheme.CARD_BG_HOVER,
+            text_color=GlassTheme.TEXT_MUTED,
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
             command=self.clear,
         )
         self.btn_clear.pack(side="right")
 
+        # Container for text area
+        text_container = ctk.CTkFrame(
+            self,
+            fg_color=GlassTheme.CARD_BG,
+            border_color=GlassTheme.CARD_BORDER,
+            border_width=1,
+            corner_radius=8,
+        )
+        text_container.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
         # Text Widget
         self.text_widget = tk.Text(
-            self,
-            bg=GlassTheme.BG_DARK,
+            text_container,
+            bg=GlassTheme.CARD_BG,
             fg=GlassTheme.TEXT_PRIMARY,
-            insertbackground="#FFFFFF",
-            font=("Consolas", 9),
+            insertbackground=GlassTheme.ACCENT_PRIMARY,
+            font=("Cascadia Code", 9) if True else ("Consolas", 9),
             wrap="word",
             bd=0,
             highlightthickness=0,
+            padx=8,
+            pady=8,
         )
-        self.text_widget.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        self.text_widget.pack(fill="both", expand=True)
 
-        # Tag configurations
-        self.text_widget.tag_config("time", foreground="#5E667E")
-        self.text_widget.tag_config("INFO", foreground="#00F0FF")
-        self.text_widget.tag_config("WARN", foreground="#FF9F0A")
-        self.text_widget.tag_config("ERROR", foreground="#FF453A")
-        self.text_widget.tag_config("SUCCESS", foreground="#30D158")
+        # Tag configurations (Modern Linear / Terminal Palette)
+        self.text_widget.tag_config("time", foreground="#64748B")
+        self.text_widget.tag_config("INFO", foreground="#38BDF8")
+        self.text_widget.tag_config("WARN", foreground="#FBBF24")
+        self.text_widget.tag_config("ERROR", foreground="#FB7185")
+        self.text_widget.tag_config("SUCCESS", foreground="#34D399")
 
         self._line_count = 0
 

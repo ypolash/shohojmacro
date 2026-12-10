@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShohojMacro Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Minimal Top Header -->
+    <header class="top-header">
+      <div class="hdr-left">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span class="brand-name">ShohojMacro</span>
+        </div>
+        <button class="glass-pill" id="btnOpen" title="Open .shj macro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Open</span>
+        </button>
+        <button class="glass-pill" id="btnSave" title="Save .shj macro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save</span>
+        </button>
+        <button class="glass-pill" id="btnExport" title="Export Playwright Python script">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export</span>
+        </button>
+      </div>
+
+      <div class="hdr-center">
+        <h1 class="page-title" id="pageTitle">Studio</h1>
+      </div>
+
+      <div class="hdr-right">
+        <div class="status-pill" id="datasetPill">
+          <span class="dot"></span>
+          <span id="datasetPillText">No dataset</span>
+        </div>
+        <div class="status-pill" id="browserPill" title="Browser Companion Extension">
+          <span class="dot dot-muted" id="browserDot"></span>
+          <span id="browserText">Extension</span>
+        </div>
+        <button class="icon-circle" id="btnTheme" title="Toggle Light / Dark Theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body: Slim Floating Left Rail + Content Stage -->
+    <div class="main-body">
+      <aside class="slim-rail-col">
+        <nav class="slim-rail" aria-label="Primary">
+          <button class="rail-btn active" data-view="studio" data-title="Studio" data-tip="Studio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          </button>
+          <button class="rail-btn" data-view="builder" data-title="Builder" data-tip="Builder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </button>
+          <button class="rail-btn" data-view="ops" data-title="Operations" data-tip="Operations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          </button>
+          <button class="rail-btn" data-view="ai" data-title="AI Co-Pilot" data-tip="AI Co-Pilot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9z"/></svg>
+          </button>
+          <button class="rail-btn" data-view="settings" data-title="Settings" data-tip="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </nav>
+
+        <!-- Separate Count Menu below Sidebar -->
+        <div class="rail-count-card" id="railCountCard" data-tip="Completed: 0 • Left: 0">
+          <div class="rc-item rc-done">
+            <span class="rc-num" id="railDoneCount">0</span>
+            <span class="rc-lbl">Done</span>
+          </div>
+          <div class="rc-div"></div>
+          <div class="rc-item rc-left">
+            <span class="rc-num" id="railLeftCount">0</span>
+            <span class="rc-lbl">Left</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content-stage">
+        <!-- VIEW 1: STUDIO BENTO -->
+        <section class="view active" id="view-studio">
+          <div class="bento-grid-top">
+            <!-- Card 1: Workload Dot-Bar Chart -->
+            <div class="glass-card card-workload">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow" id="todayLabel">Today</span>
+                  <h2>Workload</h2>
+                </div>
+                <span class="soft-badge">This week</span>
+              </div>
+              <div class="dot-chart" id="workloadChart">
+                <!-- Populated by JS -->
+              </div>
+              <div class="card-actions">
+                <button class="btn-primary" id="btnStudioRecord">Record (F8)</button>
+                <button class="btn-secondary" id="btnStudioOpen">Open .shj</button>
+              </div>
+            </div>
+
+            <!-- Card 2: Active Macro Studio -->
+            <div class="glass-card card-active-macro">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">Active Studio</span>
+                  <h2 class="macro-name" id="studioMacroName">Untitled Macro</h2>
+                </div>
+                <span class="pill-tag pill-success">Ready</span>
+              </div>
+              <div class="studio-hero-tile">
+                <div class="hero-metric">
+                  <span class="big-num" id="studioStepCount">0</span>
+                  <span class="big-sub">steps in timeline</span>
+                </div>
+                <button class="glass-pill" id="btnGoBuilder">Edit Steps →</button>
+              </div>
+              <div class="card-actions">
+                <button class="btn-primary" id="btnStudioPlay">Run Macro (F9)</button>
+                <button class="btn-secondary" id="btnGoOps">Operations</button>
+              </div>
+            </div>
+
+            <!-- Card 3: Deliverables / Dataset Gauges -->
+            <div class="glass-card card-gauges">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow" id="studioDatasetName">No dataset loaded</span>
+                  <h2>Deliverables</h2>
+                </div>
+              </div>
+              <div class="gauges-pair">
+                <div class="gauge-tile">
+                  <svg class="arc-svg" viewBox="0 0 100 100">
+                    <circle class="arc-track" cx="50" cy="50" r="40" />
+                    <circle class="arc-fill arc-emerald" id="gaugeDoneArc" cx="50" cy="50" r="40" />
+                  </svg>
+                  <div class="gauge-val" id="gaugeDonePct">0%</div>
+                  <div class="gauge-sub" id="gaugeDoneSub">0 / 0 rows</div>
+                </div>
+                <div class="gauge-tile">
+                  <svg class="arc-svg" viewBox="0 0 100 100">
+                    <circle class="arc-track" cx="50" cy="50" r="40" />
+                    <circle class="arc-fill arc-dark" id="gaugePendArc" cx="50" cy="50" r="40" />
+                  </svg>
+                  <div class="gauge-val" id="gaugePendVal">0</div>
+                  <div class="gauge-sub">pending rows</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wide Card: Saved Macro Profiles -->
+          <div class="glass-card card-profiles">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">Ballot Config</span>
+                <h2>Saved Macro Profiles</h2>
+              </div>
+              <span class="soft-badge" id="profilesCount">0 profiles</span>
+            </div>
+            <div class="profiles-grid" id="profilesGrid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: BUILDER -->
+        <section class="view" id="view-builder">
+          <div class="glass-card builder-toolbar">
+            <div class="tb-group">
+              <button class="btn-primary" id="btnBldRecord">● Record (F8)</button>
+              <button class="btn-secondary" id="btnBldPlay">▶ Play (F9)</button>
+              <button class="btn-secondary" id="btnBldStop">■ Stop (F10)</button>
+            </div>
+            <div class="tb-group">
+              <label class="field-inline">
+                <span>Loops</span>
+                <input type="number" id="inpLoops" value="1" min="1" max="9999" />
+              </label>
+              <label class="field-inline">
+                <span>Speed</span>
+                <input type="range" id="inpSpeed" min="0.2" max="5.0" step="0.1" value="1.0" />
+                <span id="lblSpeed">1.0x</span>
+              </label>
+            </div>
+            <div class="tb-group">
+              <input type="text" class="search-input" id="inpFilterSteps" placeholder="Filter actions..." />
+              <button class="btn-danger-soft" id="btnClearSteps">Clear All</button>
+            </div>
+          </div>
+
+          <div class="builder-split">
+            <div class="glass-card timeline-panel">
+              <div class="card-head">
+                <h2>Action Sequence Timeline</h2>
+                <span class="soft-badge" id="timelineCount">0 actions</span>
+              </div>
+              <div class="timeline-grid" id="timelineGrid"></div>
+            </div>
+
+            <div class="glass-card library-panel">
+              <div class="card-head">
+                <h2>Macro Library</h2>
+              </div>
+              <input type="text" class="search-input full" id="inpSearchLib" placeholder="Search macros..." />
+              <div class="library-list" id="libraryList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: OPERATIONS -->
+        <section class="view" id="view-ops">
+          <div class="glass-card ops-controls">
+            <div class="ops-row">
+              <div class="ops-field compact">
+                <label>Macro (.shj)</label>
+                <button class="btn-secondary full ellipsis" id="btnOpsLoadMacro">Import .shj</button>
+              </div>
+              <div class="ops-field dataset-group">
+                <label>CSV / Excel</label>
+                <div class="dataset-btn-row">
+                  <button class="btn-secondary full ellipsis" id="btnLoadDataset">Import CSV</button>
+                  <button class="btn-secondary" id="btnOpsGSheet" title="Connect Google Sheet">GSheet</button>
+                  <button class="btn-secondary" id="btnOpsRefreshGSheet" title="Refresh Google Sheet" style="display:none;">↻</button>
+                </div>
+              </div>
+              <div class="ops-field small">
+                <label>Fill Time</label>
+                <select id="opsFillTime">
+                  <option value="0.5">0.5x Slow</option>
+                  <option value="1.0" selected>1.0x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2.0">2.0x</option>
+                  <option value="3.0">3.0x</option>
+                  <option value="5.0">5.0x Fast</option>
+                </select>
+              </div>
+              <div class="ops-field small">
+                <label>Profiles</label>
+                <select id="opsProfile">
+                  <option value="1" selected>1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                </select>
+              </div>
+              <div class="ops-field tiny">
+                <label>Start</label>
+                <input type="number" id="opsStartRow" value="1" min="1" />
+              </div>
+              <div class="ops-field tiny">
+                <label>End</label>
+                <input type="number" id="opsEndRow" value="9999" min="1" />
+              </div>
+              <div class="ops-field">
+                <label>Target URL</label>
+                <input type="text" id="opsUrl" placeholder="https://..." />
+              </div>
+              <div class="ops-actions">
+                <button class="btn-primary btn-start-op" id="btnStartOp"><span class="btn-circle-ring" aria-hidden="true"></span><span class="btn-label">Start</span></button>
+                <button class="btn-secondary" id="btnResumeStep">Next Step</button>
+                <button class="btn-danger-soft" id="btnStopOp">Stop</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card ops-table-card">
+            <div class="card-head">
+              <h2>Dataset Trace</h2>
+              <span class="soft-badge" id="opStateBadge">IDLE</span>
+            </div>
+            <div class="table-wrap">
+              <table class="clean-table" id="datasetTable">
+                <thead id="datasetThead"></thead>
+                <tbody id="datasetTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: AI CO-PILOT & LOGS -->
+        <section class="view" id="view-ai">
+          <div class="ai-split">
+            <div class="glass-card ai-settings-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">OpenRouter & Vision</span>
+                  <h2>AI Co-Pilot</h2>
+                </div>
+                <span class="pill-tag" id="aiKeyBadge">Not Configured</span>
+              </div>
+              <div class="form-stack">
+                <label>OpenRouter API Key</label>
+                <input type="password" id="aiApiKey" placeholder="sk-or-v1-..." />
+                <label>Model</label>
+                <input type="text" id="aiModel" value="google/gemini-2.0-flash-001" />
+                <button class="btn-primary" id="btnSaveAi">Save Configuration</button>
+              </div>
+            </div>
+
+            <div class="glass-card logs-card">
+              <div class="card-head">
+                <h2>Live Activity Log</h2>
+                <span class="soft-badge">Real-time</span>
+              </div>
+              <div class="log-console" id="logConsole"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="bento-grid-top">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">Appearance</span>
+                  <h2>Studio Theme</h2>
+                </div>
+              </div>
+              <p class="eyebrow" style="margin-bottom:14px;">Switch between Light Studio Glass and Dark Obsidian Glass.</p>
+              <div class="card-actions">
+                <button class="btn-primary" id="btnSetLight">Light Mode</button>
+                <button class="btn-secondary" id="btnSetDark">Dark Mode</button>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">Global Hotkeys</span>
+                  <h2>Shortcuts</h2>
+                </div>
+              </div>
+              <div class="form-stack">
+                <div class="profile-item"><span class="profile-name">Record / Stop</span><span class="soft-badge">F8</span></div>
+                <div class="profile-item"><span class="profile-name">Play / Pause</span><span class="soft-badge">F9</span></div>
+                <div class="profile-item"><span class="profile-name">Emergency Stop</span><span class="soft-badge">F10</span></div>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">Application</span>
+                  <h2>About ShohojMacro</h2>
+                </div>
+              </div>
+              <div class="form-stack">
+                <div class="profile-item"><span class="profile-name">Version</span><span class="soft-badge" id="settingsVersion">v3.0.0</span></div>
+                <div class="profile-item"><span class="profile-name">Engine</span><span class="soft-badge">Playwright + CDP + Win32</span></div>
+              </div>
+              <div class="card-actions" style="margin-top:12px;">
+                <button class="btn-secondary" id="btnCheckUpdates">Check for Updates</button>
+              </div>
+            </div>
+
+            <div class="glass-card" style="grid-column: 1 / -1;">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">Live Two-Way Sync</span>
+                  <h2>Google Sheets Connection</h2>
+                </div>
+                <span class="soft-badge" id="gsStatusBadge">Not Connected</span>
+              </div>
+              <p class="eyebrow" style="margin-bottom:12px;">Share your Google Sheet as Editor with the Service Account <code>client_email</code> inside your JSON key file. Status updates sync back automatically.</p>
+              <div class="form-stack">
+                <label>Service Account JSON Key</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="text" id="gsCredsPath" placeholder="C:\path\to\service-account.json" style="flex:1;" />
+                  <button class="btn-secondary" id="btnGsBrowse">Browse JSON</button>
+                </div>
+                <label>Google Sheet URL or Spreadsheet ID</label>
+                <input type="text" id="gsSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." />
+                <label>Worksheet / Tab Name (optional)</label>
+                <input type="text" id="gsWorksheetName" placeholder="Leave blank for first tab or #gid from URL" />
+                <div class="card-actions">
+                  <button class="btn-primary" id="btnGsConnect">Connect &amp; Load Sheet</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Update Available Modal -->
+  <div class="modal-backdrop hidden" id="updateModal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="glass-card update-modal">
+      <div class="update-modal-head">
+        <div>
+          <span class="pill-tag update-badge" id="updateBadge">UPDATE AVAILABLE</span>
+          <h2 id="updateModalTitle">New Version Ready</h2>
+        </div>
+        <button class="icon-circle update-close-btn" id="btnUpdateClose" title="Close">×</button>
+      </div>
+
+      <div class="update-version-row">
+        <div class="update-ver-box">
+          <span class="eyebrow">Current</span>
+          <strong id="updateCurrentVer">v3.0.0</strong>
+        </div>
+        <span class="update-arrow">→</span>
+        <div class="update-ver-box update-ver-latest">
+          <span class="eyebrow">Latest</span>
+          <strong id="updateLatestVer">v3.0.1</strong>
+        </div>
+      </div>
+
+      <div class="update-changelog-wrap" id="updateChangelogWrap">
+        <span class="eyebrow">Release Notes</span>
+        <div class="update-changelog" id="updateChangelog"></div>
+      </div>
+
+      <div class="update-progress-wrap hidden" id="updateProgressWrap">
+        <div class="update-progress-bar">
+          <div class="update-progress-fill" id="updateProgressFill" style="width: 0%;"></div>
+        </div>
+        <div class="update-progress-text" id="updateProgressText">Connecting to GitHub...</div>
+      </div>
+
+      <div class="update-error hidden" id="updateErrorBox"></div>
+
+      <div class="update-modal-actions">
+        <button class="btn-secondary" id="btnUpdateBrowser">Download in Browser</button>
+        <div class="update-actions-right">
+          <button class="btn-secondary" id="btnUpdateLater">Later</button>
+          <button class="btn-primary" id="btnUpdateNow">Update Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="copy-popup" id="copyPopup" aria-live="polite">
+    <span class="copy-popup-icon">✓</span>
+    <span id="copyPopupText">Copied</span>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+

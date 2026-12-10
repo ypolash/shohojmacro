@@ -56,7 +56,7 @@ class AITrainingWizard(ctk.CTkToplevel):
             font=ctk.CTkFont(size=11, weight="bold"), 
             text_color=GlassTheme.ACCENT_EMERALD,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
-            corner_radius=6,
+            corner_radius=8,
             padx=8,
             pady=2
         )
@@ -80,7 +80,7 @@ class AITrainingWizard(ctk.CTkToplevel):
                 text_color=GlassTheme.TEXT_PRIMARY,
                 hover_color=GlassTheme.ACCENT_BLUE,
                 height=24,
-                corner_radius=12,
+                corner_radius=8,
                 command=lambda t=p_text: self._set_prompt(t)
             )
             btn_p.grid(row=0, column=idx, padx=(0, 6))

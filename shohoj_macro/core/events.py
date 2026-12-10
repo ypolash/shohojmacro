@@ -92,7 +92,7 @@ class MacroEvent:
     template_name: str = ""
     template_base64: str = ""  # Embedded portable PNG base64
     confidence_threshold: float = 0.85  # 0.70 to 0.99
-    timeout_ms: float = 8000.0
+    timeout_ms: float = 2500.0
     search_roi: Optional[list[int]] = None  # [x, y, w, h] or None for fullscreen
     click_offset_x: int = 0
     click_offset_y: int = 0
@@ -176,8 +176,9 @@ class MacroEvent:
         elif t == EventType.PIXEL_CHECK:
             return f"Check Pixel at ({self.x}, {self.y}) == {self.target_hex_color}"
         elif t == EventType.CDP_PHYSICAL_INPUT:
-            preview = (self.text[:15] + "...") if len(self.text) > 15 else self.text
-            act = f"Type '{preview}'" if self.text else "Click"
+            act_text = self.text or self.target_value or ""
+            preview = (act_text[:15] + "...") if len(act_text) > 15 else act_text
+            act = f"Type '{preview}'" if act_text else "Click"
             return f"CDP {act} on '{self.selector}'"
         elif t == EventType.AI_CAPTCHA_SOLVE:
             return "AI CAPTCHA Solve via OpenRouter"

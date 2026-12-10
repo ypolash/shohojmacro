@@ -1,0 +1,144 @@
+{
+  "metadata": {
+    "name": "ICC Cricket World Cup 2027 Step 3 Details Automation",
+    "version": "2.0.0",
+    "description": "Direct Step 3 Checkout Details filler for ICC Cricket World Cup 2027. Populates Address, Postcode, City, Phone, DOB, Accessible Seating (No), Host Nation Citizen (No), Passport Number, and Ticket Quantity from CSV.",
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder='First name' i], input[placeholder*='First name' i], input[name='firstName' i], input[name*='first' i], [slug='first_name'] input, [slug='firstname'] input",
+      "text": "{{First Name}}",
+      "delay_after_ms": 150.0,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type First Name",
+      "id": "77bdb1de",
+      "target_value": "{{First Name}}",
+      "timeout_ms": 2500.0
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder='Last name' i], input[placeholder*='Last name' i], input[name='lastName' i], input[name*='last' i], [slug='last_name'] input, [slug='lastname'] input",
+      "text": "{{Last Name}}",
+      "delay_after_ms": 150.0,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type Last Name",
+      "id": "65b35c66",
+      "target_value": "{{Last Name}}",
+      "timeout_ms": 2500.0
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder='Email address' i], input[placeholder*='Email address' i]:not([placeholder*='repeat' i]), input[type='email']:not([placeholder*='repeat' i]):not([name*='repeat' i]):not([id*='repeat' i]), input[name='email']:not([name*='repeat' i]), [slug='email'] input, input[aria-label*='Email address' i]:not([aria-label*='repeat' i])",
+      "text": "{{Email}}",
+      "delay_after_ms": 250.0,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type Email Address",
+      "id": "d51a9a6b",
+      "target_value": "{{Email}}",
+      "timeout_ms": 3500.0
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder='Repeat email address' i], input[placeholder*='Repeat email' i], input[placeholder*='repeat' i], input[name*='repeat' i], input[id*='repeat' i], [slug='repeat_email'] input, [slug*='repeat'] input, input[aria-label*='Repeat email' i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 250.0,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type Repeat Email Address",
+      "id": "e120bf5c",
+      "target_value": "{{Email}}",
+      "timeout_ms": 3500.0
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Street and house number' i], input[name*='street' i], input[placeholder*='Street' i], [slug='street_and_house_number'] input, [slug*='street'] input, input[name*='address' i]",
+      "text": "{{Address_1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Street and house number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Zip code' i], input[name*='zip' i], input[placeholder*='Postal' i], [slug='zip_code'] input, [slug*='zip'] input, [slug*='postal'] input, input[placeholder*='postcode' i]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Zip code / Post Code"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='City' i], input[name*='city' i], [slug='city'] input, [slug*='city'] input, input[placeholder*='town' i]",
+      "text": "{{City}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Phone number' i], input[type='tel'], input[name*='phone' i], [slug='phone_number'] input, [slug*='phone'] input, input[placeholder*='Mobile' i]",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Phone Number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Select date' i], input[aria-label*='Date of Birth' i], input[placeholder*='date' i], input[type='date'], [slug*='date_of_birth'] input, [slug*='dob'] input",
+      "text": "{{DOB}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Enter Date of Birth"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Do you require accessible seating?') select, select[name*='accessible' i], [slug='do_you_require_accessible_seating'] select, [slug*='accessible'] select, [slug*='accessible'] div[role='combobox']",
+      "text": "NO",
+      "delay_after_ms": 200,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Accessible seating -> No"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Host Nation Citizen') select, select[name*='host_nation' i], [slug='host_nation_citizen'] select, [slug*='host_nation'] select, [slug*='host_nation'] div[role='combobox']",
+      "text": "NO",
+      "delay_after_ms": 300,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Host Nation Citizen -> No"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Passport Number' i], input[placeholder*='Passport' i], [slug='passport_number'] input, [slug*='passport'] input, input[name*='passport' i]",
+      "text": "{{Passport}}",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type Passport Number (appears when Host Nation = No)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('How many tickets would you like to purchase?') select, div:has-text('How many tickets') select, div:has-text('How many tickets') input, div:has-text('How many tickets') [role='combobox'], [slug*='how_many_tickets'] select, [slug*='how_many_tickets'] input, [slug*='ticket'] select, [slug*='ticket'] input, select[name*='how_many_tickets' i], select[name*='ticket' i], input[name*='ticket' i]",
+      "text": "{{Ticket|4}}",
+      "delay_after_ms": 300.0,
+      "error_policy": "skip",
+      "comment": "[Step 3] How many tickets would you like to purchase -> {{Ticket}}",
+      "target_value": "{{Ticket|4}}",
+      "timeout_ms": 3500.0
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Terms and Conditions') input[type='checkbox'], input[type='checkbox'][id*='terms' i], [slug*='terms'] input[type='checkbox'], [slug*='privacy'] input[type='checkbox'], .checkbox input[type='checkbox']",
+      "text": "",
+      "delay_after_ms": 200,
+      "error_policy": "skip",
+      "comment": "[Step 3] Accept ICC Terms and Conditions checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text('Reserve'), button:has-text('Confirm'), button:has-text('Submit'), button:has-text('Proceed'), button.accent-bg",
+      "text": "",
+      "delay_after_ms": 1200,
+      "error_policy": "skip",
+      "comment": "[Step 3] Submit / Complete Reservation"
+    }
+  ]
+}

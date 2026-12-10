@@ -1,0 +1,116 @@
+{
+  "metadata": {
+    "name": "Brentford FC Account Registration - 2-Step (Shohoj Mail OTP)",
+    "version": "2.0.0",
+    "description": "2-Step automated registration for Brentford FC (login.brentfordfc.com/Account/Register). Step 1: Fills First Name, Last Name, Email, Country (United Kingdom), Date of Birth (DD / MM / YYYY), Password, Confirm Password, and ticks all 3 Communication Preferences checkboxes without clicking REGISTER. Step 2: Fetches the 6-digit verification code from Shohoj Mail and pastes it into the verification code box.",
+    "target_url": "https://login.brentfordfc.com/Account/Register",
+    "steps": 2,
+    "event_count": 13
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#FirstName, input[name=\"FirstName\"], input[placeholder=\"First Name\"]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#LastName, input[name=\"LastName\"], input[placeholder=\"Last Name\"]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Email, input[name=\"Email\"], input[placeholder=\"Email\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Country, select[name=\"Country\"], select[id*=\"country\" i]",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DayOfBirth, input[name=\"DayOfBirth\"], input[placeholder=\"DD\"], input[aria-label=\"Day\"]",
+      "text": "{{DOB|D}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth Day (DD)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#MonthOfBirth, input[name=\"MonthOfBirth\"], input[placeholder=\"MM\"], input[aria-label=\"Month\"]",
+      "text": "{{DOB|M}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth Month (MM)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#YearOfBirth, input[name=\"YearOfBirth\"], input[placeholder=\"YYYY\"], input[aria-label=\"Year\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth Year (YYYY)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Password, input[name=\"Password\"], input[placeholder=\"Password\"][type=\"password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#ConfirmPassword, input[name=\"ConfirmPassword\"], input[placeholder=\"Confirm Password\"][type=\"password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#AcceptClubComms, input[name=\"AcceptClubComms\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Tick Brentford FC marketing communications checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#AcceptThirdPartyComms, input[name=\"AcceptThirdPartyComms\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Tick Brentford FC partners & sponsors marketing communications checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#AcceptPlayPredictorTermsConditions, input[name=\"AcceptPlayPredictorTermsConditions\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Tick Show my name on The Predictor leaderboard checkbox (does NOT click REGISTER)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[autocomplete=\"one-time-code\"], input[name*=\"code\" i], input[id*=\"code\" i], input[name*=\"otp\" i], input[id*=\"otp\" i], input[name*=\"token\" i], input[id*=\"token\" i], input[placeholder*=\"code\" i], input[aria-label*=\"code\" i], input[maxlength=\"1\"]:not([type=\"hidden\"]), input.form-control[type=\"text\"], input.form-control[type=\"number\"], input.form-control[type=\"tel\"]",
+      "text": "{{OTP}}",
+      "delay_after_ms": 200,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Fetch 6-digit verification code from Shohoj Mail and paste into code box"
+    }
+  ]
+}

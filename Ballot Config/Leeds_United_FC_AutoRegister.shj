@@ -1,0 +1,156 @@
+{
+  "metadata": {
+    "name": "Leeds United FC Account Registration - 3-Step (Shohoj Mail Verify)",
+    "version": "3.0.0",
+    "description": "3-Step automated registration for Leeds United FC (login.leedsunited.com/register). Step 1: First name, Last name, Title, DOB, Gender, Mobile, Email, Password, Confirm Password, Terms checkbox (does NOT click Get Started). Step 2: Address Line 1, Town/City, Postcode, Country (United Kingdom) without clicking Next. Step 3: Fetches verification link from Shohoj Mail and opens it in the browser.",
+    "target_url": "https://login.leedsunited.com/register",
+    "steps": 3,
+    "event_count": 18
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#firstName, input[name=\"firstName\"], input[placeholder=\"Type your first name here\"]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#lastName, input[name=\"lastName\"], input[placeholder=\"Type your last name here\"]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#title, select[name=\"title\"]",
+      "text": "{{Title|Mr}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Title"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-day, input[placeholder=\"DD\"]",
+      "text": "{{DOB|DD}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of birth Day (DD)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-month, input[placeholder=\"MM\"]",
+      "text": "{{DOB|MM}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of birth Month (MM)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-year, input[placeholder=\"YYYY\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of birth Year (YYYY)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#gender, select[name=\"gender\"]",
+      "text": "{{Gender|Prefer not to say}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Gender"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[aria-label=\"Country dial code\"]",
+      "text": "United Kingdom",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Mobile country dial code (UK / +44 United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#contactNumber, input[name=\"contactNumber\"], input[placeholder=\"Enter phone number\"]",
+      "text": "{{Mobile|07400123456}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Mobile phone number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email, input[name=\"email\"], input[placeholder=\"Type your email here\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password, input[name=\"password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password2, input[name=\"password2\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"termsCheckbox\"][type=\"checkbox\"], input[type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Tick Terms and Conditions checkbox (does NOT click Get Started)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address1, input[name=\"address1\"]",
+      "text": "{{Address_1|14 Victoria Road}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Address Line 1"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#town, input[name=\"town\"]",
+      "text": "{{City|Leeds}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Town/City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#postcode, input[name=\"postcode\"]",
+      "text": "{{Postcode|LS11 0ES}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#country, select[name=\"country\"]",
+      "text": "United Kingdom",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Select Country (United Kingdom) - does NOT click Next"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "__navigate__",
+      "text": "{{VERIFICATION_LINK}}",
+      "delay_after_ms": 1500,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Fetch verification link from Shohoj Mail and open in browser"
+    }
+  ]
+}

@@ -34,13 +34,29 @@ class MacroLibrarySidebar(GlassCard):
         ctk.CTkButton(
             self.header,
             text="🔄",
-            width=24,
-            height=24,
-            corner_radius=6,
+            width=26,
+            height=26,
+            corner_radius=10,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
-            hover_color="#333A4D",
+            hover_color=GlassTheme.CARD_BG_HOVER,
+            text_color=GlassTheme.TEXT_PRIMARY,
             command=self.refresh_library,
         ).pack(side="right")
+
+        ctk.CTkButton(
+            self.header,
+            text="📂 Browse",
+            width=74,
+            height=26,
+            corner_radius=10,
+            fg_color=GlassTheme.CARD_BG_SECONDARY,
+            hover_color=GlassTheme.CARD_BG_HOVER,
+            text_color=GlassTheme.TEXT_PRIMARY,
+            border_width=1,
+            border_color=GlassTheme.CARD_BORDER,
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
+            command=self._browse_external,
+        ).pack(side="right", padx=(0, 4))
 
         # Search Bar
         self.search_entry = ctk.CTkEntry(
@@ -48,8 +64,9 @@ class MacroLibrarySidebar(GlassCard):
             placeholder_text="Search macros...",
             height=28,
             corner_radius=8,
-            fg_color=GlassTheme.BG_DARK,
+            fg_color=GlassTheme.CARD_BG_SECONDARY,
             border_color=GlassTheme.CARD_BORDER,
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=11),
         )
         self.search_entry.pack(fill="x", padx=10, pady=(0, 8))
         self.search_entry.bind("<KeyRelease>", lambda e: self._filter_macros())
@@ -58,7 +75,7 @@ class MacroLibrarySidebar(GlassCard):
         self.scroll_list = ctk.CTkScrollableFrame(
             self,
             fg_color="transparent",
-            corner_radius=0,
+            corner_radius=8,
         )
         self.scroll_list.pack(fill="both", expand=True, padx=4, pady=(0, 8))
 
@@ -128,4 +145,14 @@ class MacroLibrarySidebar(GlassCard):
 
     def _on_item_click(self, path: str):
         if self.on_macro_selected:
+            self.on_macro_selected(path)
+
+    def _browse_external(self):
+        from tkinter import filedialog
+        import os
+        path = filedialog.askopenfilename(
+            initialdir=os.getcwd(),
+            filetypes=[("Shohoj Macro Files", "*.shj"), ("All Files", "*.*")]
+        )
+        if path and self.on_macro_selected:
             self.on_macro_selected(path)

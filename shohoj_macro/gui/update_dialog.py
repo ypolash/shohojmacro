@@ -73,7 +73,7 @@ class UpdateDownloadDialog(ctk.CTkToplevel):
         self.progress_bar = ctk.CTkProgressBar(
             self.card,
             height=12,
-            corner_radius=6,
+            corner_radius=8,
             progress_color=GlassTheme.ACCENT_CYAN,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
         )

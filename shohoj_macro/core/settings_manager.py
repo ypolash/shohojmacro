@@ -45,7 +45,13 @@ class SettingsManager:
             "state": {
                 "last_target_url": "",
                 "last_macro_path": "",
-                "last_csv_path": ""
+                "last_csv_path": "",
+                "last_dataset_source": "local"
+            },
+            "gsheets": {
+                "credentials_path": "",
+                "sheet_url": "",
+                "worksheet_name": ""
             }
         }
         
@@ -90,6 +96,7 @@ class SettingsManager:
             if category not in self.config:
                 self.config[category] = {}
             self.config[category][key] = value
+        self.save()
 
     def update_category(self, category: str, new_values: Dict[str, Any]):
         """Updates multiple values within a single category and auto-saves."""

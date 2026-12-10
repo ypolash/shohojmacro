@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "name": "Lord's MCC Ballot Sign Up - Step 3 (Personal Details & Address)",
+    "version": "1.0.0",
+    "description": "Step 3 of Lord's MCC Account Registration: Fills Gender, Address Line 1 (skipping Address Line 2), Town/City, Postcode, Country (United Kingdom), County (County 2), and Mobile.",
+    "target_url": "https://auth.lords.org/register?client_id=MCC",
+    "event_count": 7
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#gender, select[id=\"gender\"], select[name=\"gender\"], div:has(> label:has-text(\"Gender\")) select",
+      "text": "{{Gender}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "Select Gender (e.g. Male / Female)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address1, input[id=\"address1\"], input[name=\"address1\"], input[placeholder*=\"address line 1\" i]",
+      "text": "{{Address_1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill Address Line 1 (Address Line 2 is skipped)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#town, input[id=\"town\"], input[name=\"town\"], input[placeholder*=\"town\" i], input[placeholder*=\"city\" i]",
+      "text": "{{City}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill Town / City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#postcode, input[id=\"postcode\"], input[name=\"postcode\"], input[placeholder*=\"postcode\" i]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#country, select[id=\"country\"], select[name=\"country\"], div:has(> label:has-text(\"Country\")) select",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#region, #county, input[id=\"region\"], input[id=\"county\"], input[name=\"region\"], input[name=\"county\"]",
+      "text": "{{County 2}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill County (from County 2 column)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#contactNumber, input[id=\"contactNumber\"], input[name=\"contactNumber\"], input[placeholder*=\"phone\" i], input[placeholder*=\"mobile\" i]",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "Fill Mobile / Phone Number"
+    }
+  ]
+}

@@ -11,4 +11,7 @@ SpeechRecognition>=3.10.0
 pydub>=0.25.1
 httpx>=0.25.0
 pyautogui>=0.9.54
+pywebview>=6.0.0
+gspread>=6.0.0
+google-auth>=2.20.0
 

@@ -1,0 +1,43 @@
+{
+  "metadata": {
+    "name": "Lord's MCC Ballot Sign Up - Step 1 (Date of Birth)",
+    "version": "1.0.0",
+    "description": "Step 1 of Lord's MCC Account Registration: Automatically extracts Day, Month, Year from DOB and clicks Next.",
+    "target_url": "https://auth.lords.org/register?client_id=MCC",
+    "event_count": 4
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-day, input[id=\"birthDate-day\"], input[placeholder=\"DD\"]",
+      "text": "{{DOB|DD}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill Date of Birth - Day"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-month, input[id=\"birthDate-month\"], input[placeholder=\"MM\"]",
+      "text": "{{DOB|MM}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Fill Date of Birth - Month"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-year, input[id=\"birthDate-year\"], input[placeholder=\"YYYY\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "Fill Date of Birth - Year"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[type=\"submit\"], button:has-text(\"Next\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "Click 'Next' button to advance to Step 2"
+    }
+  ]
+}

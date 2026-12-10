@@ -1,0 +1,378 @@
+{
+  "metadata": {
+    "name": "ICC Cricket World Cup 2027 Ballot Automation (Steps 2 & 3)",
+    "version": "2.5.0",
+    "description": "2-Step Ballot Registration for ICC Men's Cricket World Cup 2027 / Ticketpro Vivenu. Handles Step 2 Venue Selection & adding all 18 requested fixtures to cart, and Step 3 Customer Address & Additional Details.",
+    "event_count": 46
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Register Now\"), button.caps.accent-bg, a:has-text(\"Register Now\"), [role=\"button\"]:has-text(\"Register Now\")",
+      "text": "",
+      "delay_after_ms": 1200,
+      "error_policy": "skip",
+      "comment": "[Step 2] Click 'Register Now' button"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"SOUTH AFRICA\"), a:has-text(\"SOUTH AFRICA\"), [role=\"tab\"]:has-text(\"SOUTH AFRICA\"), div:has-text(\"SOUTH AFRICA\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "skip",
+      "comment": "[Step 2] Select 'SOUTH AFRICA' Region"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Boland Park\"), a:has-text(\"Boland Park\"), button:has-text(\"Boland Park\"), [role=\"button\"]:has-text(\"Boland Park\"), div:has-text(\"Boland Park\"), *:has-text(\"Boland Park\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 1] Open Boland Park"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 04 Nov 2027: A1 (India) vs B1 (New Zealand)\"], button[aria-label*=\"04 Nov 2027\"][aria-label*=\"India\"], button[aria-label*=\"04 Nov 2027\"], div:has-text(\"04 Nov 2027\") button, button:has-text(\"04 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 1/18] 04 Nov 2027: India vs New Zealand (Boland Park)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 1] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Centurion Stadium\"), a:has-text(\"Centurion Stadium\"), button:has-text(\"Centurion Stadium\"), [role=\"button\"]:has-text(\"Centurion Stadium\"), div:has-text(\"Centurion Stadium\"), *:has-text(\"Centurion Stadium\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 2] Open Centurion Stadium"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 14 Oct 2027: India vs Afganistan\"], button[aria-label*=\"Add 1 14 Oct 2027: India vs Afghanistan\"], button[aria-label*=\"14 Oct 2027\"][aria-label*=\"India\"], button[aria-label*=\"14 Oct 2027\"], div:has-text(\"14 Oct 2027\") button, button:has-text(\"14 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 2/18] 14 Oct 2027: India vs Afghanistan (Centurion Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 2] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Kingsmead Stadium\"), a:has-text(\"Kingsmead Stadium\"), button:has-text(\"Kingsmead Stadium\"), [role=\"button\"]:has-text(\"Kingsmead Stadium\"), div:has-text(\"Kingsmead Stadium\"), *:has-text(\"Kingsmead Stadium\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 3] Open Kingsmead Stadium"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 03 Nov 2027: B2 (South Africa) vs A3 (Pakistan)\"], button[aria-label*=\"03 Nov 2027\"][aria-label*=\"Pakistan\"], button[aria-label*=\"03 Nov 2027\"], div:has-text(\"03 Nov 2027\") button, button:has-text(\"03 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 3/18] 03 Nov 2027: South Africa vs Pakistan (Kingsmead Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 05 Nov 2027: A2 (Australia) vs AB4 (England)\"], button[aria-label*=\"05 Nov 2027\"][aria-label*=\"England\"], button[aria-label*=\"05 Nov 2027\"], div:has-text(\"05 Nov 2027\") button, button:has-text(\"05 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 4/18] 05 Nov 2027: Australia vs England (Kingsmead Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 14 Nov 2027: A1 (India) vs B3 (Sri Lanka)\"], button[aria-label*=\"14 Nov 2027\"][aria-label*=\"India\"], button[aria-label*=\"14 Nov 2027\"], div:has-text(\"14 Nov 2027\") button, button:has-text(\"14 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 5/18] 14 Nov 2027: India vs Sri Lanka (Kingsmead Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 3] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Mangaung Oval\"), a:has-text(\"Mangaung Oval\"), button:has-text(\"Mangaung Oval\"), [role=\"button\"]:has-text(\"Mangaung Oval\"), div:has-text(\"Mangaung Oval\"), *:has-text(\"Mangaung Oval\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 4] Open Mangaung Oval"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 06 Nov 2027: B2 (South Africa) vs B3 (Sri Lanka)\"], button[aria-label*=\"06 Nov 2027\"][aria-label*=\"Sri Lanka\"], button[aria-label*=\"06 Nov 2027\"], div:has-text(\"06 Nov 2027\") button, button:has-text(\"06 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 6/18] 06 Nov 2027: South Africa vs Sri Lanka (Mangaung Oval)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 13 Nov 2027: A2 (Australia) vs A3 (Pakistan)\"], button[aria-label*=\"13 Nov 2027\"][aria-label*=\"Australia\"], button[aria-label*=\"13 Nov 2027\"], div:has-text(\"13 Nov 2027\") button, button:has-text(\"13 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 7/18] 13 Nov 2027: Australia vs Pakistan (Mangaung Oval)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 4] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Newlands Cricket Ground\"), a:has-text(\"Newlands Cricket Ground\"), button:has-text(\"Newlands Cricket Ground\"), [role=\"button\"]:has-text(\"Newlands Cricket Ground\"), div:has-text(\"Newlands Cricket Ground\"), *:has-text(\"Newlands Cricket Ground\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 5] Open Newlands Cricket Ground"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 07 Oct 2027: India vs Australia\"], button[aria-label*=\"07 Oct 2027\"][aria-label*=\"India\"], button[aria-label*=\"07 Oct 2027\"], div:has-text(\"07 Oct 2027\") button, button:has-text(\"07 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 8/18] 07 Oct 2027: India vs Australia (Newlands Cricket Ground)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 09 Oct 2027: South Africa vs New Zealand\"], button[aria-label*=\"09 Oct 2027\"][aria-label*=\"New Zealand\"], button[aria-label*=\"09 Oct 2027\"], div:has-text(\"09 Oct 2027\") button, button:has-text(\"09 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 9/18] 09 Oct 2027: South Africa vs New Zealand (Newlands Cricket Ground)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 07 Nov 2027: A1 (India) vs A3 (Pakistan)\"], button[aria-label*=\"07 Nov 2027\"][aria-label*=\"Pakistan\"], button[aria-label*=\"07 Nov 2027\"], div:has-text(\"07 Nov 2027\") button, button:has-text(\"07 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 10/18] 07 Nov 2027: India vs Pakistan (Newlands Cricket Ground)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 17 Nov 2027: Semi Final 1\"], button[aria-label*=\"17 Nov 2027\"][aria-label*=\"Semi Final\"], button[aria-label*=\"17 Nov 2027\"], button[aria-label*=\"Semi Final 1\"], div:has-text(\"17 Nov 2027\") button, button:has-text(\"Semi Final 1\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 11/18] 17 Nov 2027: Semi Final 1 (Newlands Cricket Ground)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 5] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: St George's Park\"), a:has-text(\"St George's Park\"), button:has-text(\"St George's Park\"), [role=\"button\"]:has-text(\"St George's Park\"), div:has-text(\"St George's Park\"), *:has-text(\"St George's Park\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 6] Open St George's Park"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 26 Oct 2027: B1 (New Zealand) vs A3 (Pakistan)\"], button[aria-label*=\"26 Oct 2027\"][aria-label*=\"Pakistan\"], button[aria-label*=\"26 Oct 2027\"], div:has-text(\"26 Oct 2027\") button, button:has-text(\"26 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 12/18] 26 Oct 2027: New Zealand vs Pakistan (St George's Park)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 09 Nov 2027: B2 (South Africa) vs A2 (Australia)\"], button[aria-label*=\"09 Nov 2027\"][aria-label*=\"Australia\"], button[aria-label*=\"09 Nov 2027\"], div:has-text(\"09 Nov 2027\") button, button:has-text(\"09 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 13/18] 09 Nov 2027: South Africa vs Australia (St George's Park)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 11 Nov 2027: A1 (India) vs AB4 (England)\"], button[aria-label*=\"11 Nov 2027\"][aria-label*=\"England\"], button[aria-label*=\"11 Nov 2027\"], div:has-text(\"11 Nov 2027\") button, button:has-text(\"11 Nov 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 14/18] 11 Nov 2027: India vs England (St George's Park)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 6] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Ballot Registration: Wanderers Stadium\"), a:has-text(\"Wanderers Stadium\"), button:has-text(\"Wanderers Stadium\"), [role=\"button\"]:has-text(\"Wanderers Stadium\"), div:has-text(\"Wanderers Stadium\"), *:has-text(\"Wanderers Stadium\")",
+      "text": "",
+      "delay_after_ms": 1000,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 7] Open Wanderers Stadium"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 22 Oct 2027: South Africa vs Sri Lanka\"], button[aria-label*=\"22 Oct 2027\"][aria-label*=\"Sri Lanka\"], button[aria-label*=\"22 Oct 2027\"], div:has-text(\"22 Oct 2027\") button, button:has-text(\"22 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 15/18] 22 Oct 2027: South Africa vs Sri Lanka (Wanderers Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 25 Oct 2027: A2 (Australia) vs B3 (Sri Lanka)\"], button[aria-label*=\"25 Oct 2027\"][aria-label*=\"Sri Lanka\"], button[aria-label*=\"25 Oct 2027\"], div:has-text(\"25 Oct 2027\") button, button:has-text(\"25 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 16/18] 25 Oct 2027: Australia vs Sri Lanka (Wanderers Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 31 Oct 2027: B2 (South Africa) vs A1 (India)\"], button[aria-label*=\"31 Oct 2027\"][aria-label*=\"India\"], button[aria-label*=\"31 Oct 2027\"], div:has-text(\"31 Oct 2027\") button, button:has-text(\"31 Oct 2027\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 17/18] 31 Oct 2027: South Africa vs India (Wanderers Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[aria-label*=\"Add 1 21 Nov 2027: Final\"], button[aria-label*=\"21 Nov 2027\"][aria-label*=\"Final\"], button[aria-label*=\"21 Nov 2027\"], button[aria-label*=\"Final\"], div:has-text(\"21 Nov 2027\") button, button:has-text(\"Final\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Add 18/18] 21 Nov 2027: Final (Wanderers Stadium)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Back to categories\"), a:has-text(\"Back to categories\"), [role=\"button\"]:has-text(\"Back to categories\"), button:has-text(\"Back\"), a:has-text(\"Back\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] [Venue 7] Back to categories"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Proceed\"), .cart button:has-text(\"Proceed\"), button.accent-bg:has-text(\"Proceed\"), button:has-text(\"Checkout\"), button:has-text(\"Continue\"), [role=\"button\"]:has-text(\"Proceed\")",
+      "text": "",
+      "delay_after_ms": 1500,
+      "error_policy": "skip",
+      "comment": "[Step 2] Click 'Proceed' to reserve tickets and advance to Step 3 Details"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Street and house number' i], input[name*='street' i], input[placeholder*='Street' i], [slug='street_and_house_number'] input, [slug*='street'] input, input[name*='address' i]",
+      "text": "{{Address_1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Street and house number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Zip code' i], input[name*='zip' i], input[placeholder*='Postal' i], [slug='zip_code'] input, [slug*='zip'] input, [slug*='postal'] input, input[placeholder*='postcode' i]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Zip code / Post Code"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='City' i], input[name*='city' i], [slug='city'] input, [slug*='city'] input, input[placeholder*='town' i]",
+      "text": "{{City}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Phone number' i], input[type='tel'], input[name*='phone' i], [slug='phone_number'] input, [slug*='phone'] input, input[placeholder*='Mobile' i]",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Phone Number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Select date' i], input[aria-label*='Date of Birth' i], input[placeholder*='date' i], input[type='date'], [slug*='date_of_birth'] input, [slug*='dob'] input",
+      "text": "{{DOB}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Enter Date of Birth"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Do you require accessible seating?') select, select[name*='accessible' i], [slug='do_you_require_accessible_seating'] select, [slug*='accessible'] select, [slug*='accessible'] div[role='combobox']",
+      "text": "NO",
+      "delay_after_ms": 200,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Accessible seating -> No"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Host Nation Citizen') select, select[name*='host_nation' i], [slug='host_nation_citizen'] select, [slug*='host_nation'] select, [slug*='host_nation'] div[role='combobox']",
+      "text": "NO",
+      "delay_after_ms": 300,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Host Nation Citizen -> No"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder*='Passport Number' i], input[placeholder*='Passport' i], [slug='passport_number'] input, [slug*='passport'] input, input[name*='passport' i]",
+      "text": "{{Passport}}",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 3] Type Passport Number (appears when Host Nation = No)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('How many tickets would you like to purchase?') select, [slug='how_many_tickets_would_you_like_to_purchase_1'] select, [slug*='how_many_tickets'] select, select[name*='how_many_tickets' i], select[name*='ticket' i]",
+      "text": "{{Ticket|4}}",
+      "delay_after_ms": 250,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] How many tickets would you like to purchase -> {{Ticket}}"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "div:has-text('Terms and Conditions') input[type='checkbox'], input[type='checkbox'][id*='terms' i], [slug*='terms'] input[type='checkbox'], [slug*='privacy'] input[type='checkbox'], .checkbox input[type='checkbox']",
+      "text": "",
+      "delay_after_ms": 200,
+      "error_policy": "skip",
+      "comment": "[Step 3] Accept ICC Terms and Conditions checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text('Reserve'), button:has-text('Confirm'), button:has-text('Submit'), button:has-text('Proceed'), button.accent-bg",
+      "text": "",
+      "delay_after_ms": 1200,
+      "error_policy": "skip",
+      "comment": "[Step 3] Submit / Complete Reservation"
+    }
+  ]
+}

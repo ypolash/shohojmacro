@@ -1,0 +1,155 @@
+{
+  "metadata": {
+    "name": "Lord's MCC Ballot Sign Up - Complete 3-Step Registration",
+    "version": "1.0.0",
+    "description": "Full automated 3-step sign-up flow for Lord's MCC Account (auth.lords.org/register?client_id=MCC): Step 1 (DOB), Step 2 (Account & Credentials), and Step 3 (Personal Details & Address, skipping Address Line 2).",
+    "target_url": "https://auth.lords.org/register?client_id=MCC",
+    "event_count": 18
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-day, input[id=\"birthDate-day\"], input[placeholder=\"DD\"]",
+      "text": "{{DOB|DD}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Fill Date of Birth - Day (2 digits)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-month, input[id=\"birthDate-month\"], input[placeholder=\"MM\"]",
+      "text": "{{DOB|MM}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Fill Date of Birth - Month (2 digits)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#birthDate-year, input[id=\"birthDate-year\"], input[placeholder=\"YYYY\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Fill Date of Birth - Year (4 digits)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[type=\"submit\"], button:has-text(\"Next\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'Next' button to advance to Step 2"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#firstName, input[id=\"firstName\"], input[name=\"firstName\"], input[placeholder*=\"first name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#lastName, input[id=\"lastName\"], input[name=\"lastName\"], input[placeholder*=\"last name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email, input[id=\"email\"], input[name=\"email\"], input[type=\"email\"], input[placeholder*=\"email\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password, input[id=\"password\"], input[name=\"password\"]:not([name*=\"2\"]), input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password2, #confirmPassword, input[id=\"password2\"], input[name=\"password2\"], input[placeholder*=\"password\" i]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#terms, #termsAndConditions, input[type=\"checkbox\"], [role=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Check Terms and Conditions checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[type=\"submit\"], button:has-text(\"Next\"), button:has-text(\"Continue\")",
+      "text": "",
+      "delay_after_ms": 800,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Click 'Next' to advance to Step 3"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#gender, select[id=\"gender\"], select[name=\"gender\"], div:has(> label:has-text(\"Gender\")) select",
+      "text": "{{Gender}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 3] Select Gender (e.g. Male / Female)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address1, input[id=\"address1\"], input[name=\"address1\"], input[placeholder*=\"address line 1\" i]",
+      "text": "{{Address_1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Fill Address Line 1 (Address Line 2 is skipped)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#town, input[id=\"town\"], input[name=\"town\"], input[placeholder*=\"town\" i], input[placeholder*=\"city\" i]",
+      "text": "{{City}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Fill Town / City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#postcode, input[id=\"postcode\"], input[name=\"postcode\"], input[placeholder*=\"postcode\" i]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Fill Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#country, select[id=\"country\"], select[name=\"country\"], div:has(> label:has-text(\"Country\")) select",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#region, #county, input[id=\"region\"], input[id=\"county\"], input[name=\"region\"], input[name=\"county\"]",
+      "text": "{{County 2}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 3] Fill County (from County 2 column)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#contactNumber, input[id=\"contactNumber\"], input[name=\"contactNumber\"], input[placeholder*=\"phone\" i], input[placeholder*=\"mobile\" i]",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 3] Fill Mobile / Phone Number"
+    }
+  ]
+}

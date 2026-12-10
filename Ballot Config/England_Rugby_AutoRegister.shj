@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "name": "England Rugby (Allianz Stadium Twickenham) Account Registration - 1-Step Complete Automation",
+    "version": "1.0.0",
+    "description": "Single-step automated account registration for England Rugby / Allianz Stadium Twickenham (allianzstadiumtwickenham.com/account/register). Uses robust DOM multi-selectors for Email, First Name, Last Name, Password, Confirm Password, Mailing List Opt-In, and Register submission.",
+    "target_url": "https://allianzstadiumtwickenham.com/account/register?redirect=%2Faccount",
+    "event_count": 7
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_email, input[id=\"customer_email\"], input[name=\"customer_email\"], input[type=\"email\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_firstname, input[id=\"customer_firstname\"], input[name=\"customer_firstname\"]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_lastname, input[id=\"customer_lastname\"], input[name=\"customer_lastname\"]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_password, input[id=\"customer_password\"], input[name=\"customer_password\"]",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Choose a Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_password_confirm, input[id=\"customer_password_confirm\"], input[name=\"customer_password_confirm\"]",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#customer_optin, input[id=\"customer_optin\"], input[name=\"customer_optin\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Tick Allianz Stadium Mailing List Opt-In Checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "form.account-form--register button[type=\"submit\"], button.button--full[type=\"submit\"], button[type=\"submit\"]:has-text(\"Register\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'Register' Button"
+    }
+  ]
+}
+

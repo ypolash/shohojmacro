@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "name": "Brighton & Hove Albion FC (MyAlbion) Account Registration - No Submit",
+    "version": "1.0.0",
+    "description": "Single-step automated registration form fill for Brighton & Hove Albion FC (login.brightonandhovealbion.com/oauth2/register). Fills First name, Last name, Email address, Date of birth, Country (always United Kingdom), Password, and ticks all 3 checkboxes without clicking Register.",
+    "target_url": "https://login.brightonandhovealbion.com/oauth2/register",
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.firstName\"], input[id*=\"firstName\" i], input[name*=\"firstName\" i], input[name*=\"first_name\" i], input[placeholder*=\"First name\" i], input[aria-label*=\"First name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type First name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.lastName\"], input[id*=\"lastName\" i], input[name*=\"lastName\" i], input[name*=\"last_name\" i], input[placeholder*=\"Last name\" i], input[aria-label*=\"Last name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Last name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.email\"], input[type=\"email\"], input[id*=\"email\" i], input[name*=\"email\" i], input[placeholder*=\"Email address\" i], input[aria-label*=\"Email address\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Email address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.birthDate\"], input[type=\"date\"], input[id*=\"birth\" i], input[id*=\"dob\" i], input[name*=\"birth\" i], input[name*=\"dob\" i], input[placeholder*=\"Date of birth\" i], input[aria-label*=\"Date of birth\" i]",
+      "text": "{{DOB}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "Enter Date of birth"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name*=\"country\" i], select[id*=\"country\" i], select[aria-label*=\"Country\" i]",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "Select Country (always United Kingdom) if native select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"combobox\"], .mdc-select:has-text(\"Country\") .mdc-select__anchor, .select__control:has-text(\"Select\"), button[aria-haspopup]:has-text(\"Select\"), button:has-text(\"Select...\")",
+      "text": "",
+      "delay_after_ms": 400,
+      "error_policy": "skip",
+      "comment": "Open Country dropdown if custom select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"option\"]:has-text(\"United Kingdom\"), .mdc-list-item:has-text(\"United Kingdom\"), li:has-text(\"United Kingdom\"), div[class*=\"option\"]:has-text(\"United Kingdom\")",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "Select United Kingdom from custom Country dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.password\"], input[id=\"password\"], input[id*=\"password\" i], input[name*=\"password\" i], input[placeholder*=\"Password\" i], input[type=\"password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "label:has-text(\"all things Albion\") input[type=\"checkbox\"], div:has-text(\"all things Albion\") input[type=\"checkbox\"], label:has-text(\"all things Albion\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "Tick updates about all things Albion checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "label:has-text(\"Brighton and Hove Albion Foundation\") input[type=\"checkbox\"], div:has-text(\"Brighton and Hove Albion Foundation\") input[type=\"checkbox\"], label:has-text(\"Brighton and Hove Albion Foundation\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "Tick Brighton and Hove Albion Foundation updates checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "label:has-text(\"Terms of Use and Privacy Policy\") input[type=\"checkbox\"], div:has-text(\"Terms of Use and Privacy Policy\") input[type=\"checkbox\"], label:has-text(\"Terms of Use and Privacy Policy\"), input[type=\"checkbox\"][required]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Tick BHAFC Terms of Use and Privacy Policy checkbox (does NOT click Register)"
+    }
+  ]
+}
+

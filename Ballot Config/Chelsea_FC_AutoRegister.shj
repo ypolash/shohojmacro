@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "name": "Chelsea FC Account Registration - 1-Step Complete Automation",
+    "version": "1.0.0",
+    "description": "Single-step automated account registration for Chelsea FC (account.chelseafc.com/oauth2/register). Fills First Name, Last Name, Email Address, Date of Birth (dd/mm/yyyy), Password, Confirm password, Country (United Kingdom), optional Marketing opt-in, and required Terms & Conditions & Privacy Policy checkbox (without clicking Join us).",
+    "target_url": "https://account.chelseafc.com/oauth2/register",
+    "event_count": 10
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.firstName\"], input[id*=\"firstName\" i], input[name*=\"firstName\" i], input[name*=\"first_name\" i], input[placeholder*=\"First Name\" i], input[aria-label*=\"First Name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.lastName\"], input[id*=\"lastName\" i], input[name*=\"lastName\" i], input[name*=\"last_name\" i], input[placeholder*=\"Last Name\" i], input[aria-label*=\"Last Name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.email\"], input[type=\"email\"], input[id*=\"email\" i], input[name*=\"email\" i], input[placeholder*=\"Email Address\" i], input[aria-label*=\"Email Address\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.birthDate\"], input[type=\"date\"], input[id*=\"birth\" i], input[id*=\"dob\" i], input[name*=\"birth\" i], input[name*=\"dob\" i], input[placeholder*=\"dd/mm/yyyy\" i]",
+      "text": "{{DOB}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Enter Date of Birth (dd/mm/yyyy)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"user.password\"], input[id=\"password\"], input[id*=\"password\" i]:not([id*=\"confirm\" i]), input[name*=\"password\" i]:not([name*=\"confirm\" i]), input[placeholder=\"Password*\"], input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password (min 8 chars, upper, lower, number)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"passwordConfirm\"], input[id*=\"confirm\" i][type=\"password\"], input[name*=\"confirm\" i][type=\"password\"], input[placeholder*=\"Confirm password\" i], input[type=\"password\"]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".mdc-select:has-text(\"Country\") .mdc-select__anchor, .mdc-select__anchor:has-text(\"Country\"), .mdc-select__anchor, .mdc-select:has-text(\"Country\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "skip",
+      "comment": "[Step 1] Click Country MDC Select dropdown anchor"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".mdc-select__menu .mdc-list-item:has-text(\"United Kingdom\"), li.mdc-list-item:has-text(\"United Kingdom\"), .mdc-list-item[data-value=\"GB\"], .mdc-list-item[data-value=\"GBR\"], .mdc-list-item[data-value=\"United Kingdom\"], [role=\"option\"]:has-text(\"United Kingdom\")",
+      "text": "",
+      "delay_after_ms": 200,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select 'United Kingdom' from MDC Select menu"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"checkbox\"][name*=\"marketing\" i], input[type=\"checkbox\"][id*=\"marketing\" i], label:has-text(\"I want to receive emails from Chelsea FC\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "[Step 1] Tick Chelsea FC Marketing Emails Opt-In (optional)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"checkbox\"][name*=\"terms\" i], input[type=\"checkbox\"][id*=\"terms\" i], input[type=\"checkbox\"][name*=\"agree\" i], input[type=\"checkbox\"][required], label:has-text(\"I confirm I am over the age of 13\")",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Tick Required Age 13+ & Terms & Conditions Checkbox"
+    }
+  ]
+}
+

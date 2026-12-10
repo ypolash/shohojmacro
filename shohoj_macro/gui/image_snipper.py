@@ -146,7 +146,7 @@ class SnippetConfigModal(ctk.CTkToplevel):
         ).pack(anchor="w", pady=(0, 10))
 
         # Preview Frame
-        preview_card = ctk.CTkFrame(pad_frame, fg_color="#10121A", height=100, corner_radius=8)
+        preview_card = ctk.CTkFrame(pad_frame, fg_color="#10121A", height=100, corner_radius=0)
         preview_card.pack(fill="x", pady=(0, 12))
 
         # Convert to PIL for Tkinter preview

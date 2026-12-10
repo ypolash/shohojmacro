@@ -20,7 +20,7 @@ class TrajectoryCanvas(ctk.CTkFrame):
             fg_color=GlassTheme.CARD_BG,
             border_color=GlassTheme.CARD_BORDER,
             border_width=1,
-            corner_radius=12,
+            corner_radius=8,
             **kwargs,
         )
         self.canvas_width = width

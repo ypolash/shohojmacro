@@ -1,0 +1,156 @@
+{
+  "metadata": {
+    "name": "Aston Villa FC Digital Account Registration - 2-Step Automation",
+    "version": "2.0.0",
+    "description": "2-Step registration automation for Aston Villa FC. Step 1 (members.avfc.co.uk/register): First Name, Last Name, Email, DOB (DD/MM/YYYY), Country (United Kingdom), Password, Confirm Password, Privacy Policy. Step 2 (members.avfc.co.uk/complete-registration): Address line 1, City / Town, County / Region, Postal Code (does not click Register/Submit).",
+    "target_url": "https://members.avfc.co.uk/register",
+    "steps": 2,
+    "event_count": 18
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"First Name\") input, input[aria-label*=\"First Name\" i], input[placeholder*=\"First Name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Last Name\") input, input[aria-label*=\"Last Name\" i], input[placeholder*=\"Last Name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Email Address\") input, input[type=\"email\"], input[aria-label*=\"Email Address\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-select:has-text(\"DD\") .v-input__slot, .v-select:has-text(\"DD\")",
+      "text": "",
+      "delay_after_ms": 250,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Open DOB Day (DD) dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-menu__content.menuable__content__active",
+      "text": "{{DOB|D}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select DOB Day"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-select:has-text(\"MM\") .v-input__slot, .v-select:has-text(\"MM\")",
+      "text": "",
+      "delay_after_ms": 250,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Open DOB Month (MM) dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-menu__content.menuable__content__active",
+      "text": "{{DOB|M}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select DOB Month"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-select:has-text(\"YYYY\") .v-input__slot, .v-select:has-text(\"YYYY\")",
+      "text": "",
+      "delay_after_ms": 250,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Open DOB Year (YYYY) dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-menu__content.menuable__content__active",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select DOB Year"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-select:has-text(\"Country\") .v-input__slot, .v-select:has-text(\"Country\")",
+      "text": "",
+      "delay_after_ms": 300,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Open Country dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-menu__content.menuable__content__active",
+      "text": "{{Country|United Kingdom}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Password *\"):not(:has-text(\"Confirm\")) input, input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Confirm Password\") input, input[type=\"password\"]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-input--switch:has-text(\"privacy policy\") input[type=\"checkbox\"], .v-input--switch:has-text(\"privacy policy\") .v-input--selection-controls__ripple",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Toggle Privacy Policy switch (does NOT click Register)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Address line 1\") input, input[aria-label*=\"Address line 1\" i], input[placeholder*=\"Address line 1\" i]",
+      "text": "{{Address_1|14 Victoria Road}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Address line 1"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"City / Town\") input, input[aria-label*=\"City / Town\" i], input[placeholder*=\"City / Town\" i]",
+      "text": "{{City|Birmingham}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type City / Town"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"County / Region\") input, input[aria-label*=\"County / Region\" i], input[placeholder*=\"County / Region\" i]",
+      "text": "{{County|West Midlands}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Type County / Region"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".v-text-field:has-text(\"Postal Code\") input, input[aria-label*=\"Postal Code\" i], input[placeholder*=\"Postal Code\" i]",
+      "text": "{{Postcode|B6 6HE}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Postal Code (does NOT click Submit)"
+    }
+  ]
+}

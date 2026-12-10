@@ -20,7 +20,7 @@ class ExportDialog(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.grab_set()
 
-        self.body = ctk.CTkFrame(self, fg_color=GlassTheme.CARD_BG, corner_radius=14)
+        self.body = ctk.CTkFrame(self, fg_color=GlassTheme.CARD_BG, corner_radius=12)
         self.body.pack(fill="both", expand=True, padx=16, pady=16)
 
         ctk.CTkLabel(
@@ -31,7 +31,7 @@ class ExportDialog(ctk.CTkToplevel):
         ).pack(pady=(14, 8))
 
         # Python Card
-        self.card_py = ctk.CTkFrame(self.body, fg_color=GlassTheme.CARD_BG_SECONDARY, corner_radius=10)
+        self.card_py = ctk.CTkFrame(self.body, fg_color=GlassTheme.CARD_BG_SECONDARY, corner_radius=12)
         self.card_py.pack(fill="x", padx=16, pady=6)
 
         ctk.CTkLabel(self.card_py, text="🐍 Standalone Python Script (.py)", font=ctk.CTkFont(size=12, weight="bold"), text_color=GlassTheme.ACCENT_EMERALD).pack(anchor="w", padx=12, pady=(8, 2))
@@ -39,7 +39,7 @@ class ExportDialog(ctk.CTkToplevel):
         GlassButton(self.card_py, text="Export as Python (.py)", accent_color=GlassTheme.ACCENT_BLUE, height=26, command=lambda: self._export("python")).pack(anchor="e", padx=12, pady=(0, 8))
 
         # AHK Card
-        self.card_ahk = ctk.CTkFrame(self.body, fg_color=GlassTheme.CARD_BG_SECONDARY, corner_radius=10)
+        self.card_ahk = ctk.CTkFrame(self.body, fg_color=GlassTheme.CARD_BG_SECONDARY, corner_radius=12)
         self.card_ahk.pack(fill="x", padx=16, pady=6)
 
         ctk.CTkLabel(self.card_ahk, text="📜 AutoHotkey Script (.ahk)", font=ctk.CTkFont(size=12, weight="bold"), text_color=GlassTheme.ACCENT_ORANGE).pack(anchor="w", padx=12, pady=(8, 2))

@@ -14,9 +14,10 @@ from shohoj_macro.core.csv_engine import CSVDataEngine
 class CSVTraceTabFrame(ctk.CTkFrame):
     """Embedded live spreadsheet widget for tracking dataset rows in real time."""
 
-    def __init__(self, master, csv_engine: CSVDataEngine, **kwargs):
+    def __init__(self, master, csv_engine: CSVDataEngine, on_stats_updated=None, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
         self.csv_engine = csv_engine
+        self.on_stats_updated = on_stats_updated
 
         self._setup_styles()
         self._build_ui()
@@ -37,95 +38,55 @@ class CSVTraceTabFrame(ctk.CTkFrame):
             background=GlassTheme.CARD_BG,
             foreground=GlassTheme.TEXT_PRIMARY,
             fieldbackground=GlassTheme.CARD_BG,
-            rowheight=28,
+            rowheight=40,
             borderwidth=0,
-            font=("Inter", 10),
+            font=("Segoe UI", 11),
         )
+
+        is_light = GlassTheme.CURRENT_THEME == "light"
+        sel_bg = "#DBEAFE" if is_light else "#1E293B"
+        sel_fg = "#1E3A8A" if is_light else "#F8FAFC"
 
         style.map(
             "CSVTrace.Treeview",
-            background=[("selected", GlassTheme.ACCENT_CYAN)],
-            foreground=[("selected", "#000000")],
+            background=[("selected", sel_bg)],
+            foreground=[("selected", sel_fg)],
         )
 
         style.configure(
             "CSVTrace.Treeview.Heading",
             background=GlassTheme.CARD_BG_SECONDARY,
-            foreground=GlassTheme.TEXT_MUTED,
-            borderwidth=1,
+            foreground=GlassTheme.TEXT_SECONDARY,
+            borderwidth=0,
             relief="flat",
-            font=("Inter", 10, "bold"),
+            padding=(8, 8),
+            font=("Segoe UI", 11, "bold"),
         )
 
     def _build_ui(self):
-        # Top Toolbar / Stats Bar
-        top_bar = ctk.CTkFrame(self, fg_color="transparent")
-        top_bar.pack(fill="x", padx=4, pady=(2, 6))
+        # Hidden/virtual stats label (stats moved to sidebar; filter & auto-scroll moved to toolbar/footer)
+        self.lbl_stats = ctk.CTkLabel(self, text="")
+        self.switch_autoscroll = None
 
-        # Stats Label
-        self.lbl_stats = ctk.CTkLabel(
-            top_bar,
-            text="Total: 0 | Completed: 0 | Pending: 0",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            text_color=GlassTheme.ACCENT_CYAN,
+        # Treeview Container (Material You rounded card)
+        self.tv_frame = ctk.CTkFrame(
+            self,
+            fg_color=GlassTheme.CARD_BG,
+            border_color=GlassTheme.CARD_BORDER,
+            border_width=1,
+            corner_radius=12,
         )
-        self.lbl_stats.pack(side="left", padx=4)
+        self.tv_frame.pack(fill="both", expand=True, padx=0, pady=0)
 
-        # Controls Container
-        ctrls = ctk.CTkFrame(top_bar, fg_color="transparent")
-        ctrls.pack(side="right")
-
-        self.opt_filter = ctk.CTkOptionMenu(
-            ctrls,
-            values=["All Rows", "Pending Only", "Completed Only"],
-            width=120,
-            height=24,
-            font=ctk.CTkFont(size=10),
-            command=self._apply_filter,
-        )
-        self.opt_filter.set("All Rows")
-        self.opt_filter.pack(side="left", padx=4)
-
-        self.switch_autoscroll = ctk.CTkSwitch(
-            ctrls,
-            text="Auto-Scroll",
-            font=ctk.CTkFont(size=10),
-            progress_color=GlassTheme.ACCENT_CYAN,
-        )
-        self.switch_autoscroll.pack(side="left", padx=4)
-        self.switch_autoscroll.select()
-
-        # Treeview Container
-        tv_frame = ctk.CTkFrame(self, fg_color="transparent")
-        tv_frame.pack(fill="both", expand=True, padx=2, pady=2)
-
-        # Scrollbars
-        y_scroll = ttk.Scrollbar(tv_frame)
-        y_scroll.pack(side="right", fill="y")
-        x_scroll = ttk.Scrollbar(tv_frame, orient="horizontal")
-        x_scroll.pack(side="bottom", fill="x")
-
+        # Hidden scrollbars (mouse wheel / Shift+wheel scrolling remains active)
         self.tree = ttk.Treeview(
-            tv_frame,
+            self.tv_frame,
             style="CSVTrace.Treeview",
-            yscrollcommand=y_scroll.set,
-            xscrollcommand=x_scroll.set,
         )
-        self.tree.pack(fill="both", expand=True)
+        self.tree.pack(fill="both", expand=True, padx=4, pady=4)
+        self.tree.bind("<Shift-MouseWheel>", lambda e: self.tree.xview_scroll(-1 * int(e.delta / 120), "units"))
 
-        y_scroll.config(command=self.tree.yview)
-        x_scroll.config(command=self.tree.xview)
-
-        # Configure status highlight tags
-        self.tree.tag_configure("status_IN_PROGRESS", background="#3b3b11", foreground="#ffea00")
-        self.tree.tag_configure("status_DONE", background="#113b22", foreground="#00ff88")
-        self.tree.tag_configure("status_CONFIRMED", background="#113b22", foreground="#00ff88")
-        self.tree.tag_configure("status_ERROR", background="#3b1111", foreground="#ff4444")
-        self.tree.tag_configure("status_ACTIVE", background="#004d66", foreground="#00ffff")
-
-        # Range scope tags
-        self.tree.tag_configure("target_QUEUED", background="#15263a", foreground="#4cc9f0")
-        self.tree.tag_configure("out_of_scope", foreground="#6c757d")
+        self._apply_tree_tags()
 
         self.target_start_row = None
         self.target_end_row = None
@@ -134,6 +95,43 @@ class CSVTraceTabFrame(ctk.CTkFrame):
         # Double-click to copy cell value & Right-click context menu
         self.tree.bind("<Double-1>", self._on_cell_double_click)
         self.tree.bind("<Button-3>", self._on_cell_right_click)
+
+    def _apply_tree_tags(self):
+        is_light = GlassTheme.CURRENT_THEME == "light"
+        if is_light:
+            self.tree.tag_configure("status_IN_PROGRESS", background="#FFFBEB", foreground="#B45309")
+            self.tree.tag_configure("status_DONE", background=GlassTheme.CARD_BG, foreground="#047857")
+            self.tree.tag_configure("status_CONFIRMED", background=GlassTheme.CARD_BG, foreground="#047857")
+            self.tree.tag_configure("status_ERROR", background="#FFF1F2", foreground="#BE123C")
+            self.tree.tag_configure("status_ACTIVE", background="#EFF6FF", foreground="#1D4ED8")
+            self.tree.tag_configure("target_QUEUED", background=GlassTheme.CARD_BG, foreground=GlassTheme.TEXT_PRIMARY)
+            self.tree.tag_configure("out_of_scope", background=GlassTheme.CARD_BG, foreground="#52525B")
+        else:
+            self.tree.tag_configure("status_IN_PROGRESS", background="#19160A", foreground="#FBBF24")
+            self.tree.tag_configure("status_DONE", background=GlassTheme.CARD_BG, foreground="#34D399")
+            self.tree.tag_configure("status_CONFIRMED", background=GlassTheme.CARD_BG, foreground="#34D399")
+            self.tree.tag_configure("status_ERROR", background="#1B0F12", foreground="#F87171")
+            self.tree.tag_configure("status_ACTIVE", background="#10253B", foreground="#38BDF8")
+            self.tree.tag_configure("target_QUEUED", background=GlassTheme.CARD_BG, foreground=GlassTheme.TEXT_PRIMARY)
+            self.tree.tag_configure("out_of_scope", background=GlassTheme.CARD_BG, foreground="#52525B")
+
+    def apply_theme(self):
+        self._setup_styles()
+        if hasattr(self, "tv_frame"):
+            self.tv_frame.configure(fg_color=GlassTheme.CARD_BG, border_color=GlassTheme.CARD_BORDER)
+        if hasattr(self, "opt_filter"):
+            self.opt_filter.configure(
+                fg_color=GlassTheme.CARD_BG_SECONDARY,
+                button_color=GlassTheme.CARD_BG_ELEVATED,
+                button_hover_color=GlassTheme.CARD_BG_HOVER,
+                text_color=GlassTheme.TEXT_PRIMARY,
+                dropdown_fg_color=GlassTheme.CARD_BG_SECONDARY,
+                dropdown_hover_color=GlassTheme.CARD_BG_HOVER,
+                dropdown_text_color=GlassTheme.TEXT_PRIMARY,
+            )
+        if self.switch_autoscroll:
+            self.switch_autoscroll.configure(text_color=GlassTheme.TEXT_PRIMARY)
+        self._apply_tree_tags()
 
     def _on_cell_double_click(self, event):
         """Copies the double-clicked cell's clean text to the Windows clipboard."""
@@ -163,6 +161,17 @@ class CSVTraceTabFrame(ctk.CTkFrame):
                 self.clipboard_clear()
                 self.clipboard_append(val_to_copy)
                 self.update()
+
+                # Also push email directly to Shohoj Mail's searchbox if it is a valid email
+                import re
+                if re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$", val_to_copy):
+                    import threading
+                    from shohoj_macro.core.shohoj_mail_bridge import push_search_to_shohoj_mail
+                    threading.Thread(
+                        target=push_search_to_shohoj_mail,
+                        args=(val_to_copy,),
+                        daemon=True,
+                    ).start()
 
                 # Flash visual confirmation in vibrant green
                 col_name = self.tree["columns"][col_idx] if col_idx < len(self.tree["columns"]) else "Cell"
@@ -300,7 +309,9 @@ class CSVTraceTabFrame(ctk.CTkFrame):
             self.tree.delete(item)
 
         if not self.csv_engine or not self.csv_engine.is_loaded:
-            self.lbl_stats.configure(text="No Dataset Loaded")
+            self.lbl_stats.configure(text="")
+            if self.on_stats_updated:
+                self.on_stats_updated("", 0, 0, 0)
             return
 
         headers = self.csv_engine.headers
@@ -338,14 +349,13 @@ class CSVTraceTabFrame(ctk.CTkFrame):
         else:
             total = len(self.csv_engine.rows)
             pending = total - completed_count
-            self.lbl_stats.configure(
-                text=f"Total: {total} | Completed: {completed_count} | Pending: {pending}",
-                text_color=GlassTheme.ACCENT_CYAN,
-            )
+            self.lbl_stats.configure(text="")
+            if self.on_stats_updated:
+                self.on_stats_updated("", total, completed_count, pending)
 
     def _get_tag_for_status(self, status: str) -> str:
         s_upper = str(status).upper()
-        if s_upper in ["DONE", "CONFIRMED", "SUCCESS"] or "POLASH" in s_upper:
+        if s_upper in ["COMPLETE", "COMPLETED", "DONE", "CONFIRMED", "SUCCESS"] or "POLASH" in s_upper:
             return "status_DONE"
         elif "PROGRESS" in s_upper or "FILLING" in s_upper:
             return "status_IN_PROGRESS"
@@ -369,7 +379,7 @@ class CSVTraceTabFrame(ctk.CTkFrame):
                 tag = self._get_tag_for_status(status)
                 self.tree.item(iid, values=cur_vals, tags=(tag,))
 
-                if self.switch_autoscroll.get():
+                if self.switch_autoscroll and self.switch_autoscroll.get():
                     self.tree.see(iid)
                     self.tree.selection_set(iid)
 
@@ -389,7 +399,7 @@ class CSVTraceTabFrame(ctk.CTkFrame):
                 vals[0] = f"⚡ {row_idx + 1} [ACTIVE]"
                 self.tree.item(iid, values=vals, tags=("status_ACTIVE",))
             self.tree.selection_set(iid)
-            if self.switch_autoscroll.get():
+            if self.switch_autoscroll and self.switch_autoscroll.get():
                 self.tree.see(iid)
 
     def _recount_stats(self):
@@ -410,14 +420,13 @@ class CSVTraceTabFrame(ctk.CTkFrame):
         if s is not None and e is not None and 1 <= s <= total and s <= e:
             e_clamped = min(e, total)
             scoped_count = max(0, e_clamped - s + 1)
-            scope_str = f"🎯 Scope: Rows {s} → {e_clamped} ({scoped_count} queued) | "
+            scope_str = f"Rows {s} → {e_clamped} ({scoped_count} queued)"
         else:
             scope_str = ""
 
-        self.lbl_stats.configure(
-            text=f"{scope_str}Total: {total} | Completed: {completed} | Pending: {pending}",
-            text_color=GlassTheme.ACCENT_CYAN,
-        )
+        self.lbl_stats.configure(text="")
+        if self.on_stats_updated:
+            self.on_stats_updated(scope_str, total, completed, pending)
 
     def _apply_filter(self, choice: str):
         for item in self.tree.get_children():
@@ -441,6 +450,12 @@ class CSVTraceTabFrame(ctk.CTkFrame):
                     self.tree.detach(item)
 
     def _on_engine_status_change(self, row_idx: int, status: str):
-        self.after(0, lambda: self.update_row_status(row_idx, status))
+        try:
+            self.after(0, lambda: self.update_row_status(row_idx, status))
+        except Exception:
+            pass
         if self._old_callback:
-            self._old_callback(row_idx, status)
+            try:
+                self._old_callback(row_idx, status)
+            except Exception:
+                pass

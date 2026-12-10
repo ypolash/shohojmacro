@@ -23,7 +23,7 @@ class BaseActionDialog(ctk.CTkToplevel):
         self.grab_set()
 
         # Content frame
-        self.body = ctk.CTkFrame(self, fg_color=GlassTheme.CARD_BG, corner_radius=14)
+        self.body = ctk.CTkFrame(self, fg_color=GlassTheme.CARD_BG, corner_radius=12)
         self.body.pack(fill="both", expand=True, padx=16, pady=16)
 
         # Title

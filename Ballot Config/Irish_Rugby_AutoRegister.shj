@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "name": "Irish Rugby (IRFU) Account Registration - 1-Step Complete Automation",
+    "version": "1.0.0",
+    "description": "Single-step automated account registration for Irish Rugby / IRFU (irishrugby.ie/user/register). Fills Password, Confirm Password, Username, First Name, Last Name, selects Country of Residence (United Kingdom), ticks optional Marketing opt-in, selects Preferred Organisation (Ulster Rugby, Six Nations, British & Irish Lions), and clicks Create new account.",
+    "target_url": "https://www.irishrugby.ie/user/register",
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-pass-pass1, input[name=\"pass[pass1]\"], input[id*=\"pass1\" i], input[id*=\"pass-pass1\" i], input[type=\"password\"]:not([id*=\"pass2\" i]):not([name*=\"pass2\" i]):first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-pass-pass2, input[name=\"pass[pass2]\"], input[id*=\"pass2\" i], input[id*=\"pass-pass2\" i], input[type=\"password\"]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-name, input[name=\"name\"], input[id=\"edit-name\"], input[id*=\"username\" i], input[name*=\"username\" i]",
+      "text": "{{Username}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Username"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-field-first-name-0-value, input[name*=\"first_name\" i], input[id*=\"first-name\" i], input[id*=\"firstname\" i], input[name*=\"firstname\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-field-last-name-0-value, input[name*=\"last_name\" i], input[id*=\"last-name\" i], input[id*=\"lastname\" i], input[name*=\"lastname\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-field-country-of-residence, #edit-field-country, select[id*=\"country\" i], select[name*=\"country\" i]",
+      "text": "United Kingdom",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Country of Residence (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-field-marketing-value, input[type=\"checkbox\"][id*=\"marketing\" i], input[type=\"checkbox\"][name*=\"marketing\" i]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Tick Irish Rugby Marketing Emails Opt-In (optional)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"checkbox\"][id*=\"ulster\" i], input[type=\"checkbox\"][value*=\"ulster\" i], label:has-text(\"Ulster Rugby\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Preferred Organisation: Ulster Rugby (1 of first 3)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"checkbox\"][id*=\"six\" i], input[type=\"checkbox\"][value*=\"six\" i], label:has-text(\"Six Nations\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Preferred Organisation: Six Nations"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"checkbox\"][id*=\"lions\" i], input[type=\"checkbox\"][value*=\"lions\" i], label:has-text(\"British & Irish Lions\")",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Preferred Organisation: British & Irish Lions"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#edit-submit, input[type=\"submit\"][value*=\"Create new account\" i], button:has-text(\"Create new account\"), input[type=\"submit\"], button[type=\"submit\"]",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'Create new account' Button"
+    }
+  ]
+}
+

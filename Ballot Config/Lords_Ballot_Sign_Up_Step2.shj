@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "name": "Lord's MCC Ballot Sign Up - Step 2 (Account Details)",
+    "version": "1.0.0",
+    "description": "Step 2 of Lord's MCC Account Registration: Fills First Name, Last Name, Email, Password, Confirm Password, accepts Terms & Conditions, and advances to Step 3.",
+    "target_url": "https://auth.lords.org/register?client_id=MCC",
+    "event_count": 7
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#firstName, input[id=\"firstName\"], input[name=\"firstName\"], input[placeholder*=\"first name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#lastName, input[id=\"lastName\"], input[name=\"lastName\"], input[placeholder*=\"last name\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email, input[id=\"email\"], input[name=\"email\"], input[type=\"email\"], input[placeholder*=\"email\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password, input[id=\"password\"], input[name=\"password\"]:not([name*=\"2\"]), input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password2, #confirmPassword, input[id=\"password2\"], input[name=\"password2\"], input[placeholder*=\"password\" i]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#terms, #termsAndConditions, input[type=\"checkbox\"], [role=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "Check Terms and Conditions checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button[type=\"submit\"], button:has-text(\"Next\"), button:has-text(\"Continue\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "Click 'Next' to advance to Step 3"
+    }
+  ]
+}

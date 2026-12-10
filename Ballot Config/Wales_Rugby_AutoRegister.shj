@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "name": "Wales Rugby (WRU / Principality Stadium) Account Registration - 1-Step Complete Automation",
+    "version": "1.0.0",
+    "description": "Single-step automated account registration for Wales Rugby / Principality Stadium (eticketing.co.uk/principalitystadium/Authentication/Registration). Fills Email Address, Password, Confirm Password, Title, Forename, Surname, Date of Birth (DD/MM/YYYY), Gender, Country (United Kingdom), Postcode, Address Line 1, Town, County, Mobile number (skipping optional First and Middle Initial, Occupation, Address Line 2/3, Home Telephone), optional Communication Preferences opt-in, and clicks COMPLETE REGISTRATION.",
+    "target_url": "https://www.eticketing.co.uk/principalitystadium/Authentication/Registration?returnUrl=%2Fprincipalitystadium%2F",
+    "event_count": 20
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Email, #EmailAddress, input[name=\"Email\"], input[name=\"EmailAddress\"], input[type=\"email\"], input[id*=\"email\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Password, input[name=\"Password\"], input[id*=\"password\" i]:not([id*=\"confirm\" i]), input[type=\"password\"]:first-of-type",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password (8-32 chars, letters, numbers, 1+ uppercase)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#ConfirmPassword, #PasswordConfirm, input[name=\"ConfirmPassword\"], input[id*=\"confirm\" i][type=\"password\"], input[type=\"password\"]:last-of-type",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Title, select[name=\"Title\"], select[id*=\"title\" i]",
+      "text": "{{Title|Mr}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Title"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Forename, #FirstName, input[name=\"Forename\"], input[name=\"FirstName\"], input[id*=\"forename\" i], input[id*=\"firstname\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Forename (First Name)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Surname, #LastName, input[name=\"Surname\"], input[name=\"LastName\"], input[id*=\"surname\" i], input[id*=\"lastname\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Surname (Last Name)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DateOfBirthDay, #BirthDay, input[name*=\"Day\" i], input[placeholder=\"DD\"]",
+      "text": "{{DOB|DD}}",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth - Day (DD)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DateOfBirthMonth, #BirthMonth, input[name*=\"Month\" i], input[placeholder=\"MM\"]",
+      "text": "{{DOB|MM}}",
+      "delay_after_ms": 100,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth - Month (MM)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DateOfBirthYear, #BirthYear, input[name*=\"Year\" i], input[placeholder=\"YYYY\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth - Year (YYYY)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"Gender\" i][type=\"radio\"], input[id*=\"Gender\" i][type=\"radio\"], div:has(> label:has-text(\"Gender\")) input[type=\"radio\"]",
+      "text": "{{Gender|Male}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Gender Radio from CSV ({{Gender}})"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Country, #CountryId, select[name=\"Country\"], select[name=\"CountryId\"], select[id*=\"country\" i]",
+      "text": "{{Country|United Kingdom}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Postcode, #PostalCode, input[name=\"Postcode\"], input[name=\"PostalCode\"], input[id*=\"postcode\" i], input[id*=\"postal\" i]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "a:has-text(\"Enter address manually\"), button:has-text(\"Enter address manually\"), span:has-text(\"Enter address manually\"), [id*=\"manual\" i], [class*=\"manual\" i]",
+      "text": "",
+      "delay_after_ms": 250,
+      "error_policy": "skip",
+      "comment": "[Step 1] Click 'Enter address manually' to reveal Address/Town/County fields"
+    },
+    {
+      "event_type": "delay",
+      "delay_ms": 10000,
+      "jitter_ms": 0,
+      "comment": "[Step 1] Wait 10 seconds after clicking 'Enter address manually'"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#AddressLine1, #Address1, input[name=\"AddressLine1\"], input[name=\"Address1\"], input[id*=\"addressline1\" i], input[id*=\"address1\" i], input[name*=\"address\" i]:not([name*=\"2\"]):not([name*=\"3\"])",
+      "text": "{{Address}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Address Line 1"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Town, #City, input[name=\"Town\"], input[name=\"City\"], input[id*=\"town\" i], input[id*=\"city\" i]",
+      "text": "{{City|Cardiff}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Town"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#County, input[name=\"County\"], input[id*=\"county\" i]",
+      "text": "{{County|Cardiff}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type County"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#MobileTelephone, #MobilePhone, #Mobile, #MobileNumber, input[name*=\"Mobile\" i], input[id*=\"Mobile\" i], input[type=\"tel\"]:last-of-type",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Mobile number only (Home Telephone left blank)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#EmailOptIn, #MarketingOptIn, input[type=\"checkbox\"][id*=\"email\" i], input[type=\"checkbox\"][name*=\"email\" i]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 1] Tick WRU Email/SMS/Post Events Opt-In (optional, if present)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"COMPLETE REGISTRATION\"), input[type=\"submit\"][value*=\"COMPLETE REGISTRATION\" i], button[type=\"submit\"], input[type=\"submit\"]",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'COMPLETE REGISTRATION' Button"
+    }
+  ]
+}
+

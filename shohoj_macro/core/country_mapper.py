@@ -4,7 +4,11 @@ class CountryMapper:
     # Mapping based on common proxy ISO codes and NBA form names
     _MAP = {
         "United Kingdom": {"iso": "GB", "proxy_code": "gb", "phone_code": "+44"},
+        "UK": {"iso": "GB", "proxy_code": "gb", "phone_code": "+44"},
+        "GB": {"iso": "GB", "proxy_code": "gb", "phone_code": "+44"},
         "United States": {"iso": "US", "proxy_code": "us", "phone_code": "+1"},
+        "USA": {"iso": "US", "proxy_code": "us", "phone_code": "+1"},
+        "US": {"iso": "US", "proxy_code": "us", "phone_code": "+1"},
         "Canada": {"iso": "CA", "proxy_code": "ca", "phone_code": "+1"},
         "Germany": {"iso": "DE", "proxy_code": "de", "phone_code": "+49"},
         "France": {"iso": "FR", "proxy_code": "fr", "phone_code": "+33"},

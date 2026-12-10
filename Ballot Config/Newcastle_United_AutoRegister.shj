@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "name": "Newcastle United Account Registration - No Submit",
+    "version": "1.0.0",
+    "description": "Automated registration form fill for Newcastle United (login.newcastleunited.com/Auth/Register). Fills First Name, Last Name, Email Address, Password, Confirm Password, DOB (Day/Month/Year), Country (United Kingdom), and Preferences (No), without clicking Create Account / Register.",
+    "target_url": "https://login.newcastleunited.com/Auth/Register",
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Forename, input[name=\"Forename\"]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Surname, input[name=\"Surname\"]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Email, input[name=\"Email\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Password, input[name=\"Password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#ConfirmPassword, input[name=\"ConfirmPassword\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobDay, select[name=\"DobDay\"]",
+      "text": "{{DOB|D}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Day"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobMonth, select[name=\"DobMonth\"]",
+      "text": "{{DOB|M}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Month"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobYear, select[name=\"DobYear\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Year"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#AddressCountry, select[name=\"AddressCountry\"]",
+      "text": "{{Country|United Kingdom}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "Ensure Country is United Kingdom"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#OptInClub-false, input[name=\"OptInClub-false\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "Tick 'No' for Newcastle United email communications"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#OptInPartner-false, input[name=\"OptInPartner-false\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "Tick 'No' for Official Club Partner email communications (does NOT click Register)"
+    }
+  ]
+}
+

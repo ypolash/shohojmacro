@@ -88,10 +88,10 @@ class DynamicIslandHUD(ctk.CTkToplevel):
     def _build_ui(self):
         self.capsule = ctk.CTkFrame(
             self,
-            fg_color="#101320",
-            border_color=GlassTheme.ACCENT_CYAN,
-            border_width=1.5,
-            corner_radius=21,
+            fg_color=GlassTheme.CARD_BG,
+            border_color=GlassTheme.CARD_BORDER_LIGHT,
+            border_width=1,
+            corner_radius=8,
         )
         self.capsule.pack(fill="both", expand=True, padx=1, pady=1)
 
@@ -103,14 +103,14 @@ class DynamicIslandHUD(ctk.CTkToplevel):
             font=ctk.CTkFont(size=14, weight="bold"),
             width=18,
         )
-        self.status_dot.pack(side="left", padx=(10, 0))
+        self.status_dot.pack(side="left", padx=(12, 0))
 
         # Brand / Status Button (Clicking restores Studio window!)
         self.status_label = ctk.CTkButton(
             self.capsule,
             text="⚡ Shohoj Macro • Ready",
             text_color=GlassTheme.TEXT_PRIMARY,
-            hover_color="#1A2035",
+            hover_color=GlassTheme.CARD_BG_HOVER,
             fg_color="transparent",
             font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=11, weight="bold"),
             height=26,
@@ -122,11 +122,11 @@ class DynamicIslandHUD(ctk.CTkToplevel):
         self.btn_close = ctk.CTkButton(
             self.capsule,
             text="✕",
-            width=20,
-            height=20,
-            corner_radius=10,
+            width=22,
+            height=22,
+            corner_radius=8,
             fg_color="transparent",
-            hover_color="#2A161A",
+            hover_color=GlassTheme.BG_DANGER_SUBTLE,
             text_color=GlassTheme.TEXT_MUTED,
             font=ctk.CTkFont(size=9, weight="bold"),
             command=self._on_close_click,
@@ -137,12 +137,14 @@ class DynamicIslandHUD(ctk.CTkToplevel):
         self.btn_studio = ctk.CTkButton(
             self.capsule,
             text="🗖 Studio",
-            width=62,
+            width=64,
             height=24,
-            corner_radius=12,
+            corner_radius=8,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
-            hover_color="#2E3754",
+            hover_color=GlassTheme.CARD_BG_HOVER,
             text_color=GlassTheme.TEXT_PRIMARY,
+            border_width=1,
+            border_color=GlassTheme.CARD_BORDER,
             font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
             command=self._restore_studio,
         )
@@ -154,7 +156,7 @@ class DynamicIslandHUD(ctk.CTkToplevel):
             text="⏹ Stop",
             width=62,
             height=24,
-            corner_radius=12,
+            corner_radius=8,
             fg_color="#3A181C",
             hover_color=GlassTheme.ACCENT_RED,
             text_color=GlassTheme.ACCENT_RED,
@@ -163,28 +165,29 @@ class DynamicIslandHUD(ctk.CTkToplevel):
         )
         self.btn_stop.pack(side="right", padx=2)
 
-        # Mark Done (F9) Button
+        # Mark Done (F9) Button - initially closed until step completes
         self.btn_done = ctk.CTkButton(
             self.capsule,
             text="✅ Done (F9)",
             width=78,
             height=24,
-            corner_radius=12,
+            corner_radius=8,
             fg_color="#143A22",
             hover_color=GlassTheme.ACCENT_EMERALD,
-            text_color=GlassTheme.ACCENT_EMERALD,
+            text_color=GlassTheme.TEXT_MUTED,
+            state="disabled",
             font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
             command=self._on_done_click,
         )
         self.btn_done.pack(side="right", padx=2)
 
-        # Play/Pause Action Button
+        # Play/Pause / Next Step Action Button
         self.btn_action = ctk.CTkButton(
             self.capsule,
-            text="▶ Play",
-            width=54,
+            text="⏩ Step",
+            width=58,
             height=24,
-            corner_radius=12,
+            corner_radius=8,
             fg_color="#182A3A",
             hover_color=GlassTheme.ACCENT_BLUE,
             text_color=GlassTheme.ACCENT_CYAN,
@@ -249,34 +252,53 @@ class DynamicIslandHUD(ctk.CTkToplevel):
                 if detail:
                     txt += f" • {detail}"
                 self.status_label.configure(text=f"● {txt}")
-                self.btn_action.configure(text="⏹ Rec", fg_color="#3A181C", text_color=GlassTheme.ACCENT_RED)
-            elif state == "PLAYING":
+                self.btn_action.configure(state="normal", text="⏹ Rec", fg_color="#3A181C", text_color=GlassTheme.ACCENT_RED)
+                self.btn_done.configure(state="disabled", text="✅ Done (F9)", fg_color="#143A22", text_color=GlassTheme.TEXT_MUTED)
+            elif state in ("PLAYING", "RUNNING"):
                 self.capsule.configure(border_color=GlassTheme.ACCENT_EMERALD)
                 self.status_dot.configure(text_color=GlassTheme.ACCENT_EMERALD)
-                txt = f"PLAYING {detail}" if detail else "PLAYING"
+                txt = f"RUNNING {detail}" if detail else "RUNNING"
                 self.status_label.configure(text=f"▶ {txt}")
-                self.btn_action.configure(text="⏸ Pause", fg_color="#3A2814", text_color=GlassTheme.ACCENT_ORANGE)
+                self.btn_action.configure(state="disabled", text="⏳ Step...", fg_color="#1A2D40", text_color="#64B5F6")
+                self.btn_done.configure(state="disabled", text="✅ Done (F9)", fg_color="#143A22", text_color=GlassTheme.TEXT_MUTED)
             elif state == "PAUSED":
                 self.capsule.configure(border_color=GlassTheme.ACCENT_ORANGE)
                 self.status_dot.configure(text_color=GlassTheme.ACCENT_ORANGE)
                 self.status_label.configure(text="⏸ PAUSED")
-                self.btn_action.configure(text="▶ Resume", fg_color="#182A3A", text_color=GlassTheme.ACCENT_CYAN)
+                self.btn_action.configure(state="normal", text="▶ Resume", fg_color="#182A3A", text_color=GlassTheme.ACCENT_CYAN)
+                self.btn_done.configure(state="disabled", text="✅ Done (F9)", fg_color="#143A22", text_color=GlassTheme.TEXT_MUTED)
+            elif state == "WAITING_STAGE":
+                self.capsule.configure(border_color=GlassTheme.ACCENT_CYAN)
+                self.status_dot.configure(text_color=GlassTheme.ACCENT_CYAN)
+                txt = f"STAGE DONE {detail}" if detail else "STAGE DONE - CLICK STEP"
+                self.status_label.configure(text=f"⚡ {txt}")
+                self.btn_action.configure(state="normal", text="⏩ Step", fg_color="#182A3A", text_color=GlassTheme.ACCENT_CYAN)
+                self.btn_done.configure(state="normal", text="⏩ Step (F9)", fg_color=GlassTheme.ACCENT_CYAN, text_color="#000000")
             elif state == "WAITING_MANUAL":
                 self.capsule.configure(border_color=GlassTheme.ACCENT_EMERALD)
                 self.status_dot.configure(text_color=GlassTheme.ACCENT_EMERALD)
                 txt = f"CHECK & DONE {detail}" if detail else "MANUAL CHECK (F9)"
                 self.status_label.configure(text=f"🔔 {txt}")
-                self.btn_done.configure(text="✅ Done (F9)", fg_color=GlassTheme.ACCENT_EMERALD, text_color="#000000")
+                # The Mark Done button is open after completing the step!
+                self.btn_done.configure(state="normal", text="✅ Done (F9)", fg_color=GlassTheme.ACCENT_EMERALD, text_color="#000000")
+                self.btn_action.configure(state="disabled", text="⏸ Step", fg_color="#182A3A", text_color=GlassTheme.TEXT_MUTED)
             else:
                 self.capsule.configure(border_color=GlassTheme.ACCENT_CYAN)
                 self.status_dot.configure(text_color=GlassTheme.ACCENT_CYAN)
                 self.status_label.configure(text="⚡ Shohoj Macro • Ready")
-                self.btn_action.configure(text="▶ Play", fg_color="#182A3A", text_color=GlassTheme.ACCENT_CYAN)
-                self.btn_done.configure(text="✅ Done (F9)", fg_color="#143A22", text_color=GlassTheme.ACCENT_EMERALD)
+                self.btn_action.configure(state="normal", text="⏩ Step", fg_color="#182A3A", text_color=GlassTheme.ACCENT_CYAN)
+                self.btn_done.configure(state="disabled", text="✅ Done (F9)", fg_color="#143A22", text_color=GlassTheme.TEXT_MUTED)
         except Exception:
             pass
 
     def _on_action_click(self):
+        if self.master and hasattr(self.master, 'ops_panel'):
+            if hasattr(self.master, 'orchestrator') and getattr(self.master.orchestrator, 'is_waiting_manual_step', lambda: False)():
+                self.master.ops_panel.resume_done_op()
+                return
+            if hasattr(self.master.ops_panel, 'next_step_op'):
+                self.master.ops_panel.next_step_op()
+                return
         if self.on_toggle_play:
             self.on_toggle_play()
 

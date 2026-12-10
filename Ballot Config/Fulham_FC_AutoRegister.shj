@@ -1,0 +1,99 @@
+{
+  "metadata": {
+    "name": "Fulham FC (OneFulham) Account Registration - No Submit",
+    "version": "1.1.0",
+    "description": "Automated registration form fill for Fulham FC (login.fulhamfc.com/Auth/Register). Handles Shoelace <sl-input> and <sl-select> Shadow DOM controls for First Name, Surname, DOB (Day/Month/Year), Email, Confirm Email, Password, Confirm Password, and Preferences (No), without clicking SUBMIT.",
+    "target_url": "https://login.fulhamfc.com/Auth/Register",
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#forename, sl-input[name=\"forename\"]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Surname, sl-input[name=\"Surname\"]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Surname"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobDay, sl-select[name=\"DobDay\"]",
+      "text": "{{DOB|D}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Day"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobMonth, sl-select[name=\"DobMonth\"]",
+      "text": "{{DOB|M}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Month"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#DobYear, sl-select[name=\"DobYear\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Select DOB Year"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#email, sl-input[name=\"email\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Email"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#ConfirmEmail, sl-input[name=\"ConfirmEmail\"]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Confirm Email"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#Password, sl-input[name=\"Password\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#ConfirmPassword, sl-input[name=\"ConfirmPassword\"]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#OptInClub-false, input[name=\"OptInClub-false\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "Tick 'No' for Fulham FC products & services preference"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#OptInPartner-false, input[name=\"OptInPartner-false\"][type=\"checkbox\"]",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "Tick 'No' for official partners preference (does NOT click SUBMIT)"
+    }
+  ]
+}

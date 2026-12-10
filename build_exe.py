@@ -15,6 +15,12 @@ def build_executable():
     print("  Developed by Polash Khan (ypolash2)")
     print("==================================================")
 
+    # 0. Kill any running ShohojMacro instances to release file locks on Windows
+    try:
+        subprocess.run(["taskkill", "/f", "/im", "ShohojMacro.exe"], capture_output=True)
+    except Exception:
+        pass
+
     # 1. Locate CustomTkinter directory to bundle theme json and assets
     ctk_dir = os.path.dirname(customtkinter.__file__)
     print(f"[+] CustomTkinter path: {ctk_dir}")
@@ -42,8 +48,12 @@ def build_executable():
         "--add-data", f"{ctk_dir};customtkinter",
         # Add assets folder
         "--add-data", "assets;assets",
+        # Add WebView UI assets
+        "--add-data", "shohoj_macro/gui/web;shohoj_macro/gui/web",
         # Collect all shohoj_macro modules
         "--collect-all", "shohoj_macro",
+        # Collect pywebview & pythonnet
+        "--collect-all", "webview",
         # Collect playwright
         "--collect-all", "playwright",
         # Hidden imports
@@ -62,6 +72,11 @@ def build_executable():
         "--hidden-import", "pydub",
         "--hidden-import", "httpx",
         "--hidden-import", "pyautogui",
+        "--hidden-import", "webview",
+        "--hidden-import", "clr",
+        "--hidden-import", "gspread",
+        "--hidden-import", "google.oauth2",
+        "--hidden-import", "google.oauth2.service_account",
         "--hidden-import", "shohoj_macro",
         "--hidden-import", "shohoj_macro.ai",
         "--hidden-import", "shohoj_macro.core",
@@ -78,6 +93,12 @@ def build_executable():
         target_dist = os.path.abspath("dist/ShohojMacro")
         src_dist = os.path.join(dist_build_dir, "ShohojMacro")
         print(f"[*] Copying build output from {src_dist} to {target_dist}...")
+        try:
+            subprocess.run(["taskkill", "/f", "/im", "ShohojMacro.exe"], capture_output=True)
+            import time
+            time.sleep(0.5)
+        except Exception:
+            pass
         try:
             shutil.copytree(src_dist, target_dist, dirs_exist_ok=True)
         except Exception as copy_err:

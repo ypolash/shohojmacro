@@ -107,7 +107,8 @@ def get_screen_dimensions() -> tuple[int, int]:
 
 def get_cursor_pos() -> tuple[int, int]:
     pt = wintypes.POINT()
-    user32.GetCursorPos(ctypes.byref(pt))
+    if not user32.GetCursorPos(ctypes.byref(pt)):
+        return -1, -1
     return pt.x, pt.y
 
 
@@ -123,7 +124,7 @@ def set_foreground_window(hwnd: int) -> bool:
 def focus_window_robust(hwnd: int) -> bool:
     """
     Guarantees the target window is restored and brought to the active foreground,
-    bypassing Windows focus-stealing prevention.
+    bypassing Windows focus-stealing prevention safely without dangerous AttachThreadInput deadlocks.
     """
     if not hwnd or not user32.IsWindow(hwnd):
         return False
@@ -132,33 +133,21 @@ def focus_window_robust(hwnd: int) -> bool:
         if cur_fore == hwnd:
             return True
 
-        # SW_RESTORE = 9
-        user32.ShowWindow(hwnd, 9)
+        # SW_RESTORE = 9, SW_SHOW = 5
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)
+        else:
+            user32.ShowWindow(hwnd, 5)
 
-        kernel32 = ctypes.windll.kernel32
-        cur_tid = kernel32.GetCurrentThreadId()
-        fore_tid = user32.GetWindowThreadProcessId(cur_fore, None) if cur_fore else 0
-        target_tid = user32.GetWindowThreadProcessId(hwnd, None)
-
-        attached_fore = False
-        attached_target = False
-
-        if fore_tid and fore_tid != cur_tid:
-            user32.AttachThreadInput(cur_tid, fore_tid, True)
-            attached_fore = True
-
-        if target_tid and target_tid != cur_tid:
-            user32.AttachThreadInput(cur_tid, target_tid, True)
-            attached_target = True
-
+        # Safe focus-stealing bypass using Alt key simulation
+        # Windows grants SetForegroundWindow rights to the process when an Alt keypress occurs
+        VK_MENU = 0x12
+        KEYEVENTF_KEYUP = 0x0002
+        user32.keybd_event(VK_MENU, 0, 0, 0)
         user32.SetForegroundWindow(hwnd)
+        user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
         user32.BringWindowToTop(hwnd)
-
-        if attached_fore:
-            user32.AttachThreadInput(cur_tid, fore_tid, False)
-        if attached_target:
-            user32.AttachThreadInput(cur_tid, target_tid, False)
-
+        user32.SetFocus(hwnd)
         return True
     except Exception:
         try:
@@ -351,9 +340,61 @@ def send_unicode_char(char: str, hold_ms: float = 30.0):
     user32.SendInput(1, ctypes.byref(inp_up), ctypes.sizeof(INPUT))
 
 
-def send_smart_text(text: str, wpm: int = 80, auto_clear_first: bool = False):
+def set_clipboard_text(text: str) -> bool:
+    """Safely places Unicode text on the Windows system clipboard via 64-bit safe Win32 API."""
+    kernel32 = ctypes.windll.kernel32
+    kernel32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalUnlock.restype = ctypes.c_bool
+    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    user32.OpenClipboard.restype = ctypes.c_bool
+    user32.EmptyClipboard.argtypes = []
+    user32.EmptyClipboard.restype = ctypes.c_bool
+    user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+    user32.SetClipboardData.restype = ctypes.c_void_p
+    user32.CloseClipboard.argtypes = []
+    user32.CloseClipboard.restype = ctypes.c_bool
+
+    CF_UNICODETEXT = 13
+    GMEM_MOVEABLE = 0x0002
+
+    # Retry opening clipboard up to 5 times in case of transient lock contention
+    opened = False
+    for _ in range(5):
+        if user32.OpenClipboard(None):
+            opened = True
+            break
+        hires_sleep(0.01)
+
+    if not opened:
+        return False
+
+    try:
+        user32.EmptyClipboard()
+        encoded = text.encode("utf-16-le") + b"\x00\x00"
+        h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(encoded))
+        if not h_mem:
+            return False
+        ptr = kernel32.GlobalLock(h_mem)
+        if not ptr:
+            return False
+        ctypes.memmove(ptr, encoded, len(encoded))
+        kernel32.GlobalUnlock(h_mem)
+        res = user32.SetClipboardData(CF_UNICODETEXT, h_mem)
+        return bool(res)
+    except Exception:
+        return False
+    finally:
+        user32.CloseClipboard()
+
+
+def send_smart_text(text: str, wpm: int = 80, auto_clear_first: bool = False, fast_paste: bool = False):
     """
     Sends natural human typing with React/Vue SPA controlled input compatibility.
+    When fast_paste=True, uses instant clipboard injection (Ctrl+V) in <20ms.
     """
     if auto_clear_first:
         # Ctrl+A -> Backspace
@@ -361,11 +402,22 @@ def send_smart_text(text: str, wpm: int = 80, auto_clear_first: bool = False):
         VK_A = 0x41
         VK_BACK = 0x08
         send_key_down(VK_CONTROL)
-        send_key_press(VK_A, hold_ms=25)
+        send_key_press(VK_A, hold_ms=15 if fast_paste else 25)
         send_key_up(VK_CONTROL)
-        hires_sleep(0.04)
-        send_key_press(VK_BACK, hold_ms=25)
-        hires_sleep(0.06)
+        hires_sleep(0.02 if fast_paste else 0.04)
+        send_key_press(VK_BACK, hold_ms=15 if fast_paste else 25)
+        hires_sleep(0.02 if fast_paste else 0.06)
+
+    # Instant Fast Paste Mode (Ctrl+V)
+    if fast_paste:
+        if set_clipboard_text(text):
+            VK_CONTROL = 0x11
+            VK_V = 0x56
+            send_key_down(VK_CONTROL)
+            send_key_press(VK_V, hold_ms=15)
+            send_key_up(VK_CONTROL)
+            hires_sleep(0.02)
+            return
 
     # Calculate average inter-key delay based on WPM (5 chars per word)
     chars_per_sec = (wpm * 5) / 60.0
@@ -376,22 +428,27 @@ def send_smart_text(text: str, wpm: int = 80, auto_clear_first: bool = False):
         if vk and scan:
             if shift:
                 send_key_down(0x10)  # Shift down
-                hires_sleep(0.02)
-            send_key_press(vk_code=vk, scan_code=scan, hold_ms=random.uniform(25, 45))
+                hires_sleep(0.01 if wpm > 150 else 0.02)
+            hold = random.uniform(10, 20) if wpm > 150 else random.uniform(25, 45)
+            send_key_press(vk_code=vk, scan_code=scan, hold_ms=hold)
             if shift:
-                hires_sleep(0.01)
+                hires_sleep(0.005 if wpm > 150 else 0.01)
                 send_key_up(0x10)  # Shift up
         else:
-            send_unicode_char(char, hold_ms=random.uniform(25, 45))
+            hold = random.uniform(10, 20) if wpm > 150 else random.uniform(25, 45)
+            send_unicode_char(char, hold_ms=hold)
 
-        # Gaussian typing rhythm
-        jitter = random.gauss(0, avg_delay_sec * 0.25)
-        inter_key_sleep = max(0.015, avg_delay_sec + jitter)
-        hires_sleep(inter_key_sleep)
+        # Gaussian typing rhythm (or minimal sleep for high WPM)
+        if wpm > 200:
+            hires_sleep(0.005)
+        else:
+            jitter = random.gauss(0, avg_delay_sec * 0.25)
+            inter_key_sleep = max(0.015, avg_delay_sec + jitter)
+            hires_sleep(inter_key_sleep)
 
 
-def send_text(text: str, wpm: int = 75):
-    send_smart_text(text, wpm=wpm, auto_clear_first=False)
+def send_text(text: str, wpm: int = 75, fast_paste: bool = False):
+    send_smart_text(text, wpm=wpm, auto_clear_first=False, fast_paste=fast_paste)
 
 
 def set_input_blocked(block: bool):

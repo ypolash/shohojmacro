@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "name": "Liverpool FC (All Red) Account Registration - 2-Step (Shohoj Mail OTP)",
+    "version": "2.0.0",
+    "description": "2-Step automated registration for Liverpool FC (profile.liverpoolfc.com/en/register). Step 1: Fills First Name, Last Name, Date of Birth (DD/MM/YYYY), Email Address, Country/Region of Residence (always United Kingdom), Password, Confirm Password, and selects 'No' on the 'Want more from LFC' radio button without clicking Manage or Register now. Step 2: Fetches the 6-digit verification code from Shohoj Mail and pastes it into the verification code box.",
+    "target_url": "https://profile.liverpoolfc.com/en/register?returnUrl=https%3A%2F%2Fwww.liverpoolfc.com%2F",
+    "steps": 2,
+    "event_count": 11
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"firstName\" i], input[id*=\"firstName\" i], input[name*=\"first_name\" i], input[aria-label*=\"First Name\" i], input[placeholder*=\"First Name\" i], .MuiFormControl-root:has-text(\"First Name\") input, div:has(> label:has-text(\"First Name\")) input",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"lastName\" i], input[id*=\"lastName\" i], input[name*=\"last_name\" i], input[aria-label*=\"Last Name\" i], input[placeholder*=\"Last Name\" i], .MuiFormControl-root:has-text(\"Last Name\") input, div:has(> label:has-text(\"Last Name\")) input",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"DD/MM/YYYY\" i], input[name*=\"birth\" i], input[id*=\"birth\" i], input[name*=\"dob\" i], input[id*=\"dob\" i], input[aria-label*=\"Date of Birth\" i], .MuiFormControl-root:has-text(\"Date of Birth\") input, div:has(> label:has-text(\"Date of Birth\")) input",
+      "text": "{{DOB|DD/MM/YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Date of Birth (DD/MM/YYYY)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"email\"], input[name*=\"email\" i], input[id*=\"email\" i], input[aria-label*=\"Email Address\" i], input[placeholder*=\"Email Address\" i], .MuiFormControl-root:has-text(\"Email Address\") input, div:has(> label:has-text(\"Email Address\")) input",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name*=\"country\" i], select[id*=\"country\" i], select[aria-label*=\"Country\" i]",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select Country/Region of Residence (always United Kingdom) if native select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": ".MuiFormControl-root:has-text(\"Country\") [role=\"combobox\"], .MuiFormControl-root:has-text(\"Country\") [role=\"button\"], [role=\"combobox\"][aria-labelledby*=\"country\" i], div:has(> label:has-text(\"Country\")) [role=\"combobox\"]",
+      "text": "",
+      "delay_after_ms": 350,
+      "error_policy": "skip",
+      "comment": "[Step 1] Open Country/Region of Residence dropdown if custom select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"option\"]:has-text(\"United Kingdom\"), li.MuiMenuItem-root:has-text(\"United Kingdom\"), li:has-text(\"United Kingdom\")",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 1] Select United Kingdom from Country/Region of Residence dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"password\" i], input[id=\"password\" i], input[name*=\"password\" i]:not([name*=\"confirm\" i]), input[id*=\"password\" i]:not([id*=\"confirm\" i]), .MuiFormControl-root:has-text(\"Password\"):not(:has-text(\"Confirm\")) input, input[type=\"password\"]:first-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"confirm\" i][type=\"password\"], input[id*=\"confirm\" i][type=\"password\"], input[name*=\"confirmPassword\" i], input[id*=\"confirmPassword\" i], .MuiFormControl-root:has-text(\"Confirm Password\") input, input[type=\"password\"]:last-of-type",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"radio\"][value=\"false\" i], input[type=\"radio\"][value=\"no\" i], input[type=\"radio\"][value=\"0\"], label.MuiFormControlLabel-root:has-text(\"No\") input[type=\"radio\"], label:has-text(\"No\") input[type=\"radio\"]",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'No' radio button for 'Want more from LFC' (does NOT click Manage or Register now)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[autocomplete=\"one-time-code\"], input[name*=\"code\" i], input[id*=\"code\" i], input[name*=\"otp\" i], input[id*=\"otp\" i], input[name*=\"token\" i], input[id*=\"token\" i], input[placeholder*=\"code\" i], input[aria-label*=\"code\" i], input[maxlength=\"1\"]:not([type=\"hidden\"]), .MuiFormControl-root:has-text(\"code\") input, input[type=\"text\"], input[type=\"number\"], input[type=\"tel\"]",
+      "text": "{{OTP}}",
+      "delay_after_ms": 200,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Fetch 6-digit verification code from Shohoj Mail and paste into code box"
+    }
+  ]
+}

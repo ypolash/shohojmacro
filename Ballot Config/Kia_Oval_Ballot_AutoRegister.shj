@@ -1,0 +1,187 @@
+{
+  "metadata": {
+    "name": "Kia Oval / Surrey Cricket Account Registration - 1-Step Complete Automation",
+    "version": "3.0.0",
+    "description": "Single-step automated account registration for Surrey County Cricket Club / Kia Oval (tickets.surreycricket.com/account/register). Reconfigured via form screenshots with robust DOM multi-selectors for Login Credentials, Personal Details, DOB Selects, UK Address & Postcode, Mobile, Ethnicity, Gender, Privacy Opt-In, and Account Creation.",
+    "target_url": "https://tickets.surreycricket.com/account/register",
+    "event_count": 22
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button.cky-btn-accept, button:has-text(\"Accept All\"), button:has-text(\"Accept all\"), .cky-btn-accept",
+      "text": "",
+      "delay_after_ms": 100,
+      "error_policy": "skip",
+      "comment": "[Step 1] Dismiss Cookie Consent Banner (if present)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#login, input[id=\"login\"], input[name=\"emailAddress\"], input[type=\"email\"]:first-of-type",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#login_confirm, input[id=\"login_confirm\"], input[name=\"emailAddressConfirmation\"], input[type=\"email\"]:last-of-type",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Confirm Email Address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#new_password, input[id=\"new_password\"], input[name=\"password\"], input[type=\"password\"]:first-of-type",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#password_confirm, input[id=\"password_confirm\"], input[name=\"passwordConfirmation\"], input[type=\"password\"]:last-of-type",
+      "text": "{{Password|$0b2K4G2P9X7G5L1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Confirm Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#title, select[id=\"title\"], select[name=\"title\"]",
+      "text": "{{Title}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Title from CSV"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#firstname, input[id=\"firstname\"], input[name=\"firstname\"], input[placeholder*=\"first\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type First Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#lastname, input[id=\"lastname\"], input[name=\"lastname\"], input[placeholder*=\"last\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Last Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#day, select[id=\"day\"], select[name=\"birthdateDay\"]",
+      "text": "{{DOB|DD}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Date of Birth - Day"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#month, select[id=\"month\"], select[name=\"birthdateMonth\"]",
+      "text": "{{DOB|MM}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Date of Birth - Month"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#year, select[id=\"year\"], select[name=\"birthdateYear\"]",
+      "text": "{{DOB|YYYY}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Date of Birth - Year"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address_country, select[id=\"address_country\"], select[name=\"country\"]",
+      "text": "{{Country|United Kingdom}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Country (United Kingdom)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address_line_1, input[id=\"address_line_1\"], input[name=\"addressLine1\"], input[placeholder*=\"address\" i]",
+      "text": "{{Address_1}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Address Line 1"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address_town_standalone, #address_town, input[id=\"address_town_standalone\"], input[name=\"city\"]",
+      "text": "{{City|London}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Town / City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#address_zipcode_standalone, #address_zipcode, input[id=\"address_zipcode_standalone\"], input[name=\"zipCode\"]",
+      "text": "{{Postcode}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#mobile_prefix, select[id=\"mobile_prefix\"], select[name=\"mobilePrefix\"]",
+      "text": "+44",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Mobile Prefix (+44)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#mobile_number, input[id=\"mobile_number\"], input[name=\"mobile\"], input[type=\"tel\"]",
+      "text": "{{Mobile}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Mobile Number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name=\"contactCriteria[ETH].values[0]\"], [id=\"contactCriteriaETH.values0\"]",
+      "text": "WHITE - ENGLISH/WELSH/SCOTTISH/NORTHERN IRISH/BRITISH",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Ethnicity (WHITE - ENGLISH/WELSH/SCOTTISH/NORTHERN IRISH/BRITISH)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name=\"contactCriteria[GEN].values[0]\"], [id=\"contactCriteriaGEN.values0\"]",
+      "text": "{{Gender}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Select Gender (Male / Female / Prefer not to say)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[id=\"contactAuthorizations[EMAIL].accept\"], input[name=\"contactAuthorizations[EMAIL]\"][value=\"true\"], label:has-text(\"I Accept\") input",
+      "text": "",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Choose 'I Accept' for Surrey Personal Data Policy"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#privacyPolicyAccepted, input[id=\"privacyPolicyAccepted\"], input[name=\"privacyPolicyAccepted\"]",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Accept Data Privacy Policy Checkbox"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "#save, #saveButton a, a:has-text(\"Create account\"), span.text:has-text(\"Create account\")",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'Create account' Button"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "metadata": {
+    "name": "Crystal Palace FC Account Registration - 4-Step (Shohoj Mail Verify)",
+    "version": "1.0.0",
+    "description": "4-Step automated registration for Crystal Palace F.C. (cpfc.co.uk). Step 1: Email address, Password, Confirm password (without clicking CREATE AND CONTINUE). Step 2: Name, Surname, Gender, Date of Birth (dd/mm/yyyy), Phone number. Step 3: Country (United Kingdom), Address line 1, Town/City, Postcode. Step 4: Fetches verification link from Shohoj Mail and opens it in the browser.",
+    "target_url": "https://www.cpfc.co.uk",
+    "steps": 4,
+    "event_count": 17
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your email here\" i], input[type=\"email\"], input[name*=\"email\" i], input[id*=\"email\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email address"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name=\"password\" i], input[id=\"password\" i], input[name*=\"password\" i]:not([name*=\"confirm\" i]), input[id*=\"password\" i]:not([id*=\"confirm\" i])",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Password"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[name*=\"confirm\" i][type=\"password\"], input[id*=\"confirm\" i][type=\"password\"], input[name*=\"password2\" i], input[aria-label*=\"Confirm password\" i]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Confirm password (does NOT click CREATE AND CONTINUE)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your name here\" i], input[name*=\"firstName\" i], input[id*=\"firstName\" i], input[name=\"name\" i], input[id=\"name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Name"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your surname here\" i], input[name*=\"surname\" i], input[id*=\"surname\" i], input[name*=\"lastName\" i], input[id*=\"lastName\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Surname"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name*=\"gender\" i], select[id*=\"gender\" i], select[aria-label*=\"Gender\" i]",
+      "text": "{{Gender|Other}}",
+      "delay_after_ms": 120,
+      "error_policy": "skip",
+      "comment": "[Step 2] Select Gender if native select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"combobox\"]:has-text(\"Gender\"), button:has-text(\"Gender\"), div[aria-haspopup]:has-text(\"Gender\"), [class*=\"select\"]:has-text(\"Gender\")",
+      "text": "",
+      "delay_after_ms": 350,
+      "error_policy": "skip",
+      "comment": "[Step 2] Open Gender dropdown if custom select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"option\"]:has-text(\"{{Gender|Other}}\"), li:has-text(\"{{Gender|Other}}\"), button:has-text(\"{{Gender|Other}}\"), div[class*=\"option\"]:has-text(\"{{Gender|Other}}\"), div[class*=\"item\"]:has-text(\"{{Gender|Other}}\"), div:has-text(\"{{Gender|Other}}\"), span:has-text(\"{{Gender|Other}}\"), p:has-text(\"{{Gender|Other}}\"), a:has-text(\"{{Gender|Other}}\")",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 2] Select Gender option (Male/Female/Other) from custom dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"dd/mm/yyyy\" i], input[name*=\"birth\" i], input[id*=\"birth\" i], input[name*=\"dob\" i], input[id*=\"dob\" i], input[type=\"date\"]",
+      "text": "{{DOB|DD/MM/YYYY}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Date of Birth (dd/mm/yyyy)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your phone number\" i], input[type=\"tel\"], input[name*=\"phone\" i], input[id*=\"phone\" i], input[name*=\"mobile\" i], input[id*=\"mobile\" i]",
+      "text": "{{Mobile|07400123456}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Phone number"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "select[name*=\"country\" i], select[id*=\"country\" i], select[aria-label*=\"Country\" i]",
+      "text": "United Kingdom",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 3] Select Country (United Kingdom) if native select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"combobox\"]:has-text(\"Choose your country\"), button:has-text(\"Choose your country\"), div[aria-haspopup]:has-text(\"Choose your country\"), [class*=\"select\"]:has-text(\"Choose your country\")",
+      "text": "",
+      "delay_after_ms": 350,
+      "error_policy": "skip",
+      "comment": "[Step 3] Open Country dropdown if custom select"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "[role=\"option\"]:has-text(\"United Kingdom\"), li:has-text(\"United Kingdom\"), button:has-text(\"United Kingdom\"), div[class*=\"option\"]:has-text(\"United Kingdom\"), div[class*=\"item\"]:has-text(\"United Kingdom\"), div:has-text(\"United Kingdom\"), span:has-text(\"United Kingdom\")",
+      "text": "",
+      "delay_after_ms": 150,
+      "error_policy": "skip",
+      "comment": "[Step 3] Select United Kingdom from custom Country dropdown"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your address line 1 here\" i], input[name*=\"address1\" i], input[id*=\"address1\" i], input[name*=\"address_line_1\" i], input[name*=\"addressLine1\" i]",
+      "text": "{{Address_1|14 Victoria Road}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Address line 1"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your town/city here\" i], input[name*=\"city\" i], input[id*=\"city\" i], input[name*=\"town\" i], input[id*=\"town\" i]",
+      "text": "{{City|London}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Town/City"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your postcode here\" i], input[name*=\"postcode\" i], input[id*=\"postcode\" i], input[name*=\"postal\" i], input[id*=\"postal\" i]",
+      "text": "{{Postcode|SE25 6PU}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 3] Type Postcode"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "__navigate__",
+      "text": "{{VERIFICATION_LINK}}",
+      "delay_after_ms": 1500,
+      "error_policy": "retry_3",
+      "comment": "[Step 4] Fetch verification link from Shohoj Mail and open in browser"
+    }
+  ]
+}
+

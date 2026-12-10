@@ -4,7 +4,7 @@ Shohoj Macro - Version & Developer Metadata (v2.7.0 Enterprise)
 
 __app_name__ = "Shohoj Macro"
 __app_name_bengali__ = "সহজ ম্যাক্রো"
-__version__ = "2.7.0"
+__version__ = "3.0.0"
 __edition__ = "Enterprise Dual-Strategy NST & Auto-Updater Edition"
 __file_format_version__ = "2.7"
 

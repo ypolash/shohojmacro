@@ -68,6 +68,8 @@ class MacroPlayer:
         self.foreground_lock_title = ""
         self.corner_fail_safe = True
         self.supervised_mode = False
+        self.fast_fill_mode = True
+        self.auto_csv_loops = False
 
         # Sub-Engines
         self.csv_engine = CSVDataEngine()
@@ -83,17 +85,27 @@ class MacroPlayer:
         self._pause_event.set()
         self._stop_requested = False
         self._bio_rhythm = BioRhythmEngine()
+        self.had_step_error = False
+        self.last_error_step = 0
+        self.last_error_message = ""
 
     def load_events(self, events: list[MacroEvent]):
         self._events = list(events)
 
-    def play(self, events: list[MacroEvent] = None, loops: int = 1, speed: float = 1.0, auto_csv_loops: bool = False):
+    def play(self, events: list[MacroEvent] = None, loops: int = 1, speed: float = 1.0, auto_csv_loops: bool = False, fast_fill_mode: Optional[bool] = None):
         """Starts asynchronous macro playback."""
         if self.state == PlaybackState.PLAYING:
             return
 
         if events is not None:
             self._events = list(events)
+
+        if fast_fill_mode is not None:
+            self.fast_fill_mode = fast_fill_mode
+
+        self.had_step_error = False
+        self.last_error_step = 0
+        self.last_error_message = ""
 
         if not self._events:
             if self.on_log_message:
@@ -147,10 +159,15 @@ class MacroPlayer:
         if not self.corner_fail_safe:
             return False
         cx, cy = get_cursor_pos()
+        if cx < 0 or cy < 0:
+            return False
         if cx <= 2 and cy <= 2:
             self._stop_requested = True
             if self.on_log_message:
-                self.on_log_message("⚠️ Panic Fail-Safe Triggered! (Mouse in top-left corner)", "WARN")
+                try:
+                    self.on_log_message("⚠️ Panic Fail-Safe Triggered! (Mouse in top-left corner)", "WARN")
+                except Exception:
+                    pass
             return True
         return False
 
@@ -162,13 +179,29 @@ class MacroPlayer:
         if self.block_physical_input:
             set_input_blocked(True)
 
+        use_cdp_session = False
         try:
+            needs_cdp = any(ev.event_type in (EventType.CDP_PHYSICAL_INPUT, EventType.AI_CAPTCHA_SOLVE) for ev in self._events)
+            if needs_cdp and (not self.cdp_bridge._connected or not self.cdp_bridge.ws_url):
+                ws_url = self.nst_controller.find_running_browser_ws_url()
+                if ws_url:
+                    self.cdp_bridge.connect(ws_url)
+            if self.cdp_bridge._connected and (self.fast_fill_mode or needs_cdp):
+                use_cdp_session = self.cdp_bridge.begin_session()
+                if use_cdp_session and getattr(self.cdp_bridge, '_session_page', None):
+                    try:
+                        self.cdp_bridge._session_page.bring_to_front()
+                    except Exception:
+                        pass
+
             while not self._stop_requested:
                 current_loop += 1
-                row_idx = current_loop - 1  # 0-indexed for CSV
+                base_row_idx = getattr(self.csv_engine, 'current_row_idx', 0) if (not getattr(self, 'auto_csv_loops', False) and hasattr(self, 'csv_engine') and self.csv_engine and self.csv_engine.is_loaded) else 0
+                row_idx = base_row_idx + (current_loop - 1)
+                display_row_num = row_idx + 1
 
                 if self.on_log_message:
-                    csv_info = f" [CSV Row {current_loop}/{self.csv_engine.get_row_count()}]" if self.csv_engine.is_loaded else ""
+                    csv_info = f" [CSV Row {display_row_num}/{self.csv_engine.get_row_count()}]" if self.csv_engine.is_loaded else ""
                     loop_str = f"Loop {current_loop}/{self.total_loops}{csv_info}" if self.total_loops > 0 else f"Loop {current_loop} (Infinite)"
                     self.on_log_message(f"--- Starting {loop_str} ---", "INFO")
 
@@ -198,10 +231,13 @@ class MacroPlayer:
                     step_success = self._execute_event_with_retry(event, row_idx)
 
                     if not step_success:
-                        if event.error_policy == ErrorPolicy.STOP:
+                        if event.error_policy in (ErrorPolicy.STOP, ErrorPolicy.RETRY_3):
                             success = False
                             err_msg = f"Step {step_idx + 1} failed ({event.get_summary()})"
                             self._stop_requested = True
+                            self.had_step_error = True
+                            self.last_error_step = step_idx
+                            self.last_error_message = err_msg
                             break
                         elif event.error_policy == ErrorPolicy.SKIP:
                             if self.on_log_message:
@@ -210,15 +246,32 @@ class MacroPlayer:
                     # Handle Delay After
                     effective_speed = self.speed_multiplier * self._bio_rhythm.get_speed_multiplier()
                     if event.delay_after_ms > 0:
-                        delay_sec = (event.delay_after_ms / 1000.0) / effective_speed
+                        base_delay_sec = event.delay_after_ms / 1000.0
+                        scaled_delay = base_delay_sec / max(0.001, effective_speed)
+                        if self.fast_fill_mode:
+                            # In standard fast_fill (effective_speed >= 0.9), clamp large template delays to max 0.16s (~2s per form)
+                            # For calibrated slower velocities (e.g. 80s, 8s, 4s where effective_speed < 0.9), respect scaled_delay precisely
+                            if effective_speed >= 0.9:
+                                delay_sec = max(0.01, min(0.16, scaled_delay))
+                            else:
+                                delay_sec = max(0.01, scaled_delay)
+                        else:
+                            delay_sec = max(0.001, scaled_delay)
                         hires_sleep(delay_sec)
 
-                    # Bio-rhythm micro-hesitation
-                    if self.bio_rhythm_enabled and self._bio_rhythm.should_inject_micro_hesitation():
+                    # Bio-rhythm micro-hesitation (bypassed in fast fill mode)
+                    if not self.fast_fill_mode and self.bio_rhythm_enabled and self._bio_rhythm.should_inject_micro_hesitation():
                         hesitation_sec = self._bio_rhythm.get_micro_hesitation_duration_sec()
                         hires_sleep(hesitation_sec)
 
                     step_idx += 1
+
+                # Form Integrity Guard: Auto-detect and heal any blank inputs before completing loop
+                try:
+                    self.verify_and_repair_form(events=self._events, row_idx=row_idx)
+                except Exception as audit_err:
+                    if self.on_log_message:
+                        self.on_log_message(f"Form integrity check notice: {audit_err}", "DEBUG")
 
                 self._bio_rhythm.on_loop_completed()
                 if self.on_loop_completed:
@@ -240,6 +293,11 @@ class MacroPlayer:
             if self.on_log_message:
                 self.on_log_message(f"Playback exception: {e}\n{tb}", "ERROR")
         finally:
+            if use_cdp_session:
+                try:
+                    self.cdp_bridge.end_session()
+                except Exception:
+                    pass
             if self.block_physical_input:
                 set_input_blocked(False)
             self.state = PlaybackState.IDLE
@@ -259,8 +317,8 @@ class MacroPlayer:
                         self.on_log_message(f"Optional step skipped: {e}", "INFO")
                     return True
 
-                # Idle Guardian / Self-Heal Hook for CDP Input Failures
-                if "CDP Element" in str(e) and "not found" in str(e):
+                # Idle Guardian / Self-Heal Hook for CDP Input Failures (final attempt)
+                if attempt == max_attempts - 1 and "CDP Element" in str(e) and "not found" in str(e):
                     if self.on_log_message:
                         self.on_log_message(f"⚠️ Element '{event.selector}' missing! Waking Idle Guardian...", "WARN")
 
@@ -275,58 +333,156 @@ class MacroPlayer:
                         self.on_log_message(f"Action error: {e}", "ERROR")
                     return False
         return False
+
+    def verify_and_repair_form(self, events: list[MacroEvent] = None, row_idx: int = 0) -> list[str]:
+        """
+        Form Integrity Guard: Audits all text input fields from the macro that had variables interpolated.
+        If any are blank in the live DOM, automatically re-fills them.
+        """
+        ev_list = events or self._events
+        if not ev_list or not getattr(self.cdp_bridge, '_connected', False):
+            return []
+
+        fields_to_check = []
+        for ev in ev_list:
+            text_val = ev.text or ev.target_value or ""
+            if ev.event_type == EventType.CDP_PHYSICAL_INPUT and text_val and text_val.strip() and ev.selector != "__navigate__":
+                final_text = self.csv_engine.interpolate_text(text_val, row_idx) if hasattr(self, 'csv_engine') and self.csv_engine else text_val
+                if final_text and not final_text.startswith("{{"):
+                    name = ev.comment or ev.selector
+                    fields_to_check.append({
+                        "selector": ev.selector,
+                        "text": final_text,
+                        "name": name
+                    })
+
+        if not fields_to_check:
+            return []
+
+        if hasattr(self.cdp_bridge, 'audit_and_repair_form'):
+            repaired = self.cdp_bridge.audit_and_repair_form(fields_to_check)
+            if repaired and self.on_log_message:
+                for rep_name in repaired:
+                    self.on_log_message(f"🛡️ Form Integrity Guard auto-healed blank field: '{rep_name}'", "SUCCESS")
+            return repaired
+        return []
         
     def _self_heal(self, event: MacroEvent, row_idx: int) -> bool:
         """
         The Idle Guardian's core fallback method.
         Called when a CDP physical selector fails to find the element.
         """
-        if not self.cdp_bridge._connected:
-            return False
-            
-        # 1. Wait for network idle to ensure the page is actually done loading
-        self.cdp_bridge.wait_for_idle(timeout_ms=5000)
-        
-        # 2. Re-check just in case the wait fixed it
-        rect = self.cdp_bridge.get_element_rect(event.selector)
-        if rect:
-            if self.on_log_message:
-                self.on_log_message("Network wait resolved the issue. Proceeding.", "SUCCESS")
-            try:
-                self._execute_single_event(event, row_idx) # Try again
-                return True
-            except:
-                pass
-                
-        # 3. True Failure -> Invoke Vision AI
-        if self.on_log_message:
-            self.on_log_message("Taking viewport screenshot for Vision AI...", "INFO")
-            
         try:
-            # Capture compressed WebP to save Vision tokens (stateless)
-            screenshot_bytes = None
-            if self.cdp_bridge.ws_url:
-                from playwright.sync_api import sync_playwright
-                with sync_playwright() as p:
-                    b = p.chromium.connect_over_cdp(self.cdp_bridge.ws_url)
-                    try:
-                        c = b.contexts[0] if b.contexts else b.new_context()
-                        v = [pg for pg in c.pages if not pg.url.startswith("chrome-extension://")]
-                        pg = v[-1] if v else c.new_page()
-                        screenshot_bytes = pg.screenshot(type="jpeg", quality=60)
-                    finally:
-                        b.close()
+            if not self.cdp_bridge._connected:
+                return False
+                
+            # 1. Wait for network idle to ensure the page is actually done loading
+            idle_timeout = 2000 if self.fast_fill_mode else 5000
+            try:
+                self.cdp_bridge.wait_for_idle(timeout_ms=idle_timeout)
+            except Exception as idle_err:
+                if self.on_log_message:
+                    self.on_log_message(f"Network idle wait notice: {idle_err}", "DEBUG")
             
-            # TODO (Phase 4): Send to OpenRouterClient to ask for new physical coordinates/selector
-            # For now, we scaffold the hook and pause.
+            # 2. Re-check just in case the wait fixed it
+            rect = self.cdp_bridge.get_element_rect(event.selector)
+            if rect:
+                if self.on_log_message:
+                    self.on_log_message("Network wait resolved the issue. Proceeding.", "SUCCESS")
+                try:
+                    self._execute_single_event(event, row_idx) # Try again
+                    return True
+                except Exception:
+                    pass
+
+            # 3. Intelligent Semantic Fallback Recovery
+            import re
+            m = re.search(r'(\d+)', event.selector)
+            fallback_selectors = []
+            if m:
+                num = m.group(1)
+                fallback_selectors.extend([
+                    f'input[name="{num}"]',
+                    f'select[name="{num}"]',
+                    f'textarea[name="{num}"]',
+                    f'[name="{num}"]',
+                    f'[id$="{num}"]',
+                ])
+            # Check comment keywords (e.g. "First Name", "Last Name", "Email", "Mobile")
+            comment_lower = (event.comment or "").lower()
+            if "first" in comment_lower or "fname" in comment_lower:
+                fallback_selectors.extend(['input[name*="first" i]', 'input[placeholder*="first" i]', 'input[autocomplete="given-name"]'])
+            elif "last" in comment_lower or "lname" in comment_lower:
+                fallback_selectors.extend(['input[name*="last" i]', 'input[placeholder*="last" i]', 'input[autocomplete="family-name"]'])
+            elif "email" in comment_lower:
+                fallback_selectors.extend(['input[type="email"]', 'input[name*="email" i]', 'input[placeholder*="email" i]'])
+            elif "mobile" in comment_lower or "phone" in comment_lower:
+                fallback_selectors.extend(['input[type="tel"]', 'input[name*="mobile" i]', 'input[placeholder*="7400" i]'])
+
+            # Venue and Fixture fallbacks for ICC Step 2
+            venue_names = ["boland", "buffalo", "centurion", "kingsmead", "mangaung", "newlands", "george", "wanderers"]
+            for vn in venue_names:
+                if vn in comment_lower or vn in event.selector.lower():
+                    fallback_selectors.extend([
+                        f'button:has-text("{vn}")',
+                        f'a:has-text("{vn}")',
+                        f'[role="button"]:has-text("{vn}")',
+                        f'div:has-text("{vn}")',
+                        f'*:has-text("{vn}")',
+                    ])
+                    break
+            if "back" in comment_lower or "back" in event.selector.lower():
+                fallback_selectors.extend([
+                    'button:has-text("Back to categories")',
+                    'a:has-text("Back to categories")',
+                    '[role="button"]:has-text("Back to categories")',
+                    'button:has-text("Back")',
+                    'a:has-text("Back")',
+                ])
+            if "south africa" in comment_lower or "south africa" in event.selector.lower():
+                fallback_selectors.extend([
+                    'button:has-text("SOUTH AFRICA")',
+                    'a:has-text("SOUTH AFRICA")',
+                    '[role="tab"]:has-text("SOUTH AFRICA")',
+                    'div:has-text("SOUTH AFRICA")',
+                ])
+
+            orig_selector = event.selector
+            for fb in fallback_selectors:
+                if fb == orig_selector:
+                    continue
+                try:
+                    event.selector = fb
+                    self._execute_single_event(event, row_idx)
+                    if self.on_log_message:
+                        self.on_log_message(f"🎯 Idle Guardian self-healed: '{orig_selector}' -> '{fb}'", "SUCCESS")
+                    return True
+                except Exception:
+                    event.selector = orig_selector # Revert
+                    
+            # 4. True Failure -> Invoke Vision AI / Capture inspection screenshot
+            if self.on_log_message:
+                self.on_log_message("Taking viewport screenshot for Vision AI...", "INFO")
+                
+            screenshot_bytes = self.cdp_bridge.take_screenshot(quality=60)
+            if self.on_log_message:
+                if screenshot_bytes:
+                    self.on_log_message(f"Self-heal captured screenshot ({len(screenshot_bytes)} bytes) for AI inspection.", "DEBUG")
+                else:
+                    self.on_log_message("Self-heal could not capture screenshot.", "WARN")
+            
+            # Record step error and pause for manual intervention
+            self.had_step_error = True
+            self.last_error_step = event.id
+            self.last_error_message = f"Missing element '{event.selector}'"
             self.pause()
             if self.on_log_message:
-                self.on_log_message("Idle Guardian self-healing is scaffolded. Pausing operation for manual intervention.", "WARN")
+                self.on_log_message(f"⚠️ Element '{event.selector}' missing. Pausing operation for manual review.", "WARN")
             return False
             
         except Exception as e:
             if self.on_log_message:
-                self.on_log_message(f"Failed to capture screenshot for AI: {e}", "ERROR")
+                self.on_log_message(f"Idle Guardian self-heal warning: {e}", "WARN")
             return False
 
     def _execute_single_event(self, event: MacroEvent, row_idx: int):
@@ -485,8 +641,12 @@ class MacroPlayer:
 
         elif t == EventType.TEXT_TYPE:
             # Interpolate {{variables}} from CSV row if applicable
-            final_text = self.csv_engine.interpolate_text(event.text, row_idx)
-            send_smart_text(final_text, wpm=int(event.wpm * effective_speed), auto_clear_first=event.auto_clear_first)
+            text_to_fill = event.text or event.target_value or ""
+            final_text = self.csv_engine.interpolate_text(text_to_fill, row_idx)
+            if self.fast_fill_mode:
+                send_smart_text(final_text, wpm=500, auto_clear_first=event.auto_clear_first, fast_paste=True)
+            else:
+                send_smart_text(final_text, wpm=int(event.wpm * effective_speed), auto_clear_first=event.auto_clear_first)
 
         elif t == EventType.DELAY:
             jitter = random.uniform(-event.jitter_ms, event.jitter_ms) if event.jitter_ms > 0 else 0
@@ -550,25 +710,68 @@ class MacroPlayer:
                     self._stop_requested = True
                     return
                     
-            final_text = self.csv_engine.interpolate_text(event.text, row_idx) if event.text else ""
+            text_to_fill = event.text or event.target_value or ""
+            final_text = self.csv_engine.interpolate_text(text_to_fill, row_idx) if text_to_fill else ""
             policy_val = event.error_policy.value if hasattr(event.error_policy, 'value') else str(event.error_policy)
 
-            # Bring browser to front
-            try:
-                self.cdp_bridge.bring_to_front()
-            except Exception:
-                pass
+            # Resolve {{OTP}} / {{Mail_Code}} / {{Verification_Code}} via Shohoj Mail bridge
+            if any(tok in final_text.upper() for tok in ("{{OTP}}", "{{MAIL_CODE}}", "{{VERIFICATION_CODE}}")):
+                current_email = self.csv_engine.interpolate_text("{{Email}}", row_idx) if hasattr(self, 'csv_engine') and self.csv_engine else ""
+                otp_code = self._resolve_mail_otp(current_email, timeout_sec=30.0)
+                for tok in ("{{OTP}}", "{{otp}}", "{{Mail_Code}}", "{{mail_code}}", "{{MAIL_CODE}}", "{{Verification_Code}}", "{{verification_code}}", "{{VERIFICATION_CODE}}"):
+                    final_text = final_text.replace(tok, otp_code)
 
-            # Optional visual glide for human stealth
-            if self.humanizer_enabled:
+            # Resolve {{VERIFICATION_LINK}} / {{ACTION_LINK}} / {{MAIL_LINK}} via Shohoj Mail bridge and navigate
+            if any(tok in final_text.upper() for tok in ("{{VERIFICATION_LINK}}", "{{ACTION_LINK}}", "{{MAIL_LINK}}")):
+                current_email = self.csv_engine.interpolate_text("{{Email}}", row_idx) if hasattr(self, 'csv_engine') and self.csv_engine else ""
+                action_link = self._resolve_mail_link(current_email, timeout_sec=30.0)
+                for tok in ("{{VERIFICATION_LINK}}", "{{verification_link}}", "{{ACTION_LINK}}", "{{action_link}}", "{{MAIL_LINK}}", "{{mail_link}}"):
+                    final_text = final_text.replace(tok, action_link)
+                if event.selector == "__navigate__":
+                    if not final_text:
+                        raise RuntimeError("No verification link found in Shohoj Mail")
+                    self.cdp_bridge.navigate(final_text)
+                    return
+
+            if event.selector == "__navigate__":
+                if final_text:
+                    self.cdp_bridge.navigate(final_text)
+                return
+
+            # Country strict normalization: Never allow 'UK' to be confused with Ukraine
+            is_country_field = any(k in event.selector.lower() for k in ["country", "countryalpha2"]) or \
+                               any(k in (event.comment or "").lower() for k in ["country"])
+            if is_country_field and final_text.strip().upper() in ("UK", "GB", "UNITED KINGDOM", "GREAT BRITAIN", "ENGLAND"):
+                final_text = "United Kingdom"
+
+            # Azure AD B2C Email Verification Gate: Auto-retrieve OTP or wait for user verification
+            if any(k in event.selector.lower() for k in ["newpassword", "countryalpha2", "extension_favorites_team"]) or \
+               any(k in (event.comment or "").lower() for k in ["country", "password", "favourite team"]):
+                try:
+                    if hasattr(self.cdp_bridge, 'handle_email_verification_gate'):
+                        current_email = self.csv_engine.interpolate_text("{{Email}}", row_idx) if hasattr(self, 'csv_engine') and self.csv_engine else ""
+                        self.cdp_bridge.handle_email_verification_gate(target_email=current_email, timeout_sec=90.0)
+                except Exception:
+                    pass
+
+            # Bring browser to front (bypassed in fast fill mode to eliminate TCP socket latency)
+            if not self.fast_fill_mode:
+                try:
+                    self.cdp_bridge.bring_to_front()
+                except Exception:
+                    pass
+
+            # Optional visual glide for human stealth (bypassed in fast fill mode)
+            if not self.fast_fill_mode and self.humanizer_enabled:
                 try:
                     rect = self.cdp_bridge.get_element_rect(event.selector)
                     if rect:
                         offset_x, offset_y = self.cdp_bridge.get_window_position()
                         target_x = int(rect['x'] + offset_x + (rect['width'] / 2))
                         target_y = int(rect['y'] + offset_y + (rect['height'] / 2))
+                        glide_ms = min(200.0, max(20.0, 100.0 / max(0.01, effective_speed)))
                         HumanizerEngine.move_humanized(
-                            target_x, target_y, duration_ms=100.0 / effective_speed, curve_type="windmouse",
+                            target_x, target_y, duration_ms=glide_ms, curve_type="windmouse",
                             cancel_check_fn=lambda: self._stop_requested or self._check_panic_failsafe()
                         )
                 except Exception:
@@ -578,7 +781,8 @@ class MacroPlayer:
             self.cdp_bridge.perform_action(
                 selector=event.selector,
                 text=final_text,
-                error_policy=policy_val
+                error_policy=policy_val,
+                fast_fill=self.fast_fill_mode
             )
 
             # Auto-solve reCAPTCHA if we clicked on the reCAPTCHA iframe
@@ -596,7 +800,8 @@ class MacroPlayer:
                     self._stop_requested = True
 
         elif t == EventType.NST_PREPARE_PROFILE:
-            final_email = self.csv_engine.interpolate_text(event.text, row_idx)
+            email_val = event.text or event.target_value or ""
+            final_email = self.csv_engine.interpolate_text(email_val, row_idx)
             ws_url = self.nst_controller.prepare_and_launch(final_email, event.target_value)
             if ws_url:
                 self.cdp_bridge.connect(ws_url)
@@ -614,3 +819,47 @@ class MacroPlayer:
             )
             if not matched:
                 raise TimeoutError(f"Pixel check at ({event.x}, {event.y}) failed to match {event.target_hex_color}")
+
+    def _resolve_mail_otp(self, target_email: str = "", timeout_sec: float = 30.0) -> str:
+        """Polls Shohoj Mail (and open webmail tabs) for a verification OTP code."""
+        try:
+            from shohoj_macro.core.cdp_spatial_bridge import find_email_otp
+        except Exception:
+            return ""
+
+        deadline = time.time() + timeout_sec
+        if self.on_log_message:
+            self.on_log_message(f"📧 Waiting for mail code via Shohoj Mail ({target_email or 'active'})...", "INFO")
+        while time.time() < deadline and not self._stop_requested:
+            code = find_email_otp(target_email=target_email, timeout_sec=1.5)
+            if code:
+                if self.on_log_message:
+                    self.on_log_message(f"✅ Mail code retrieved from Shohoj Mail: {code}", "SUCCESS")
+                return str(code)
+            time.sleep(1.0)
+        return ""
+
+    def _resolve_mail_link(self, target_email: str = "", timeout_sec: float = 30.0) -> str:
+        """Polls Shohoj Mail for a verification action_link."""
+        try:
+            from shohoj_macro.core.shohoj_mail_bridge import fetch_otp_from_shohoj_mail
+        except Exception:
+            return ""
+
+        deadline = time.time() + timeout_sec
+        if self.on_log_message:
+            self.on_log_message(f"🔗 Waiting for verification link via Shohoj Mail ({target_email or 'active'})...", "INFO")
+        while time.time() < deadline and not self._stop_requested:
+            hit = fetch_otp_from_shohoj_mail(
+                target_email=target_email,
+                trigger_sync=bool(target_email),
+                timeout=1.5,
+            )
+            if hit and hit.get("action_link"):
+                import html
+                link = html.unescape(str(hit["action_link"]).strip()).replace("?amp;", "?")
+                if self.on_log_message:
+                    self.on_log_message(f"✅ Verification link retrieved from Shohoj Mail", "SUCCESS")
+                return link
+            time.sleep(1.0)
+        return ""

@@ -1,0 +1,690 @@
+"""
+ShohojMacro v4.0 — Tessel-Inspired Frosted-Glass WebView Studio
+Bridges Python core automation engines to a modern HTML/CSS/JS UI via pywebview.
+"""
+
+import json
+import os
+import sys
+import threading
+import time
+import webbrowser
+from typing import Any, Dict, List, Optional
+
+import webview
+
+from shohoj_macro.core.events import MacroEvent, EventType
+from shohoj_macro.core.recorder import MacroRecorder
+from shohoj_macro.core.player import MacroPlayer, PlaybackState
+from shohoj_macro.core.storage import MacroStorage
+from shohoj_macro.core.exporter import MacroExporter
+from shohoj_macro.core.hotkeys import GlobalHotkeyManager
+from shohoj_macro.core.browser_bridge import BrowserBridgeServer
+from shohoj_macro.core.settings_manager import SettingsManager
+from shohoj_macro.core.proxy_manager import ProxySessionManager
+from shohoj_macro.core.updater import UpdateChecker
+from shohoj_macro.ai.openrouter_client import OpenRouterClient
+from shohoj_macro.ai.captcha_solver import ReCaptchaSolver
+from shohoj_macro.ai.orchestrator import OperationOrchestrator
+from shohoj_macro.utils.dpi_helper import init_dpi_awareness
+from shohoj_macro.version import __app_name__, __version__, __author__, __username__
+
+
+def _find_ballot_config_dir() -> str:
+    candidates = [
+        os.path.join(os.getcwd(), "Ballot Config"),
+        os.path.join(os.path.dirname(sys.executable), "Ballot Config"),
+        os.path.abspath(os.path.join(os.getcwd(), "..", "..", "Ballot Config")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "Ballot Config")),
+    ]
+    for path in candidates:
+        if os.path.isdir(path):
+            return path
+    return ""
+
+
+def _resolve_web_dir() -> str:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidate = os.path.join(sys._MEIPASS, "shohoj_macro", "gui", "web")
+        if os.path.isdir(candidate):
+            return candidate
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+
+
+class WebBridgeAPI:
+    """Exposed to JavaScript as window.pywebview.api."""
+
+    def __init__(self, start_services: bool = True):
+        self._window: Optional[webview.Window] = None
+        self.events: List[MacroEvent] = []
+        self.current_macro_path: str = ""
+        self.current_macro_name: str = "Untitled Macro"
+        self.current_macro_steps: int = 1
+        self.current_dataset_path: str = ""
+        self.logs: List[Dict[str, str]] = []
+        self.browser_connected: bool = False
+        self.is_recording: bool = False
+        self.is_playing: bool = False
+        self.pending_update: Optional[Dict[str, Any]] = None
+        self._update_cancel_event: Optional[threading.Event] = None
+        self._update_downloading: bool = False
+
+        self.settings_mgr = SettingsManager()
+
+        # Core Engines
+        self.recorder = MacroRecorder(on_event_recorded=self._on_event_recorded)
+        self.player = MacroPlayer(
+            on_step_started=self._on_step_started,
+            on_loop_completed=self._on_loop_completed,
+            on_playback_finished=self._on_playback_finished,
+            on_log_message=self._on_log_message,
+        )
+        self.hotkeys = GlobalHotkeyManager(
+            on_toggle_record=lambda: self._emit("hotkeyRecord", {}),
+            on_toggle_play=lambda: self._emit("hotkeyPlay", {}),
+            on_emergency_stop=lambda: self.stop_all(),
+        )
+        self.browser_bridge = BrowserBridgeServer()
+        self.browser_bridge.on_element_picked = self._on_browser_element_picked
+        self.browser_bridge.on_status_change = self._on_browser_status_change
+
+        proxy_dir = os.path.join(os.getcwd(), "proxies")
+        os.makedirs(proxy_dir, exist_ok=True)
+        self.proxy_manager = ProxySessionManager(proxy_dir=proxy_dir)
+        self.ai_client = OpenRouterClient()
+        self.captcha_solver = ReCaptchaSolver(self.player.cdp_bridge, self.ai_client)
+
+        self.orchestrator = OperationOrchestrator(
+            excel_engine=self.player.csv_engine,
+            proxy_manager=self.proxy_manager,
+            nst_controller=self.player.nst_controller,
+            macro_player=self.player,
+            ai_client=self.ai_client,
+            captcha_solver=self.captcha_solver,
+            cdp_bridge=self.player.cdp_bridge,
+        )
+        self.orchestrator.on_log = self._on_log_message
+        self.orchestrator.on_execution_state_change = self._on_op_state_change
+        self.player.csv_engine.on_status_change = lambda *_: self._emit("datasetUpdated", self._get_dataset_snapshot())
+
+        # Restore last macro if available
+        last_macro = self.settings_mgr.config.get("state", {}).get("last_macro_path")
+        if last_macro and os.path.exists(last_macro):
+            try:
+                self._load_macro_internal(last_macro)
+            except Exception:
+                pass
+
+        # Restore last imported CSV/Excel dataset or Google Sheet if available
+        last_source = self.settings_mgr.config.get("state", {}).get("last_dataset_source", "local")
+        if last_source == "gsheets":
+            gs_cfg = self.settings_mgr.config.get("gsheets", {})
+            gs_url = gs_cfg.get("sheet_url", "")
+            gs_creds = gs_cfg.get("credentials_path", "")
+            gs_ws = gs_cfg.get("worksheet_name", "")
+            if gs_url and gs_creds and os.path.exists(gs_creds):
+                try:
+                    ok, _ = self.player.csv_engine.load_google_sheet(gs_url, gs_creds, gs_ws)
+                    if ok:
+                        self.current_dataset_path = self.player.csv_engine.filepath or ""
+                except Exception:
+                    pass
+        else:
+            last_dataset = self.settings_mgr.config.get("state", {}).get("last_dataset_path")
+            if last_dataset and os.path.exists(last_dataset):
+                try:
+                    res = self.player.csv_engine.load_file(last_dataset)
+                    ok = res[0] if isinstance(res, tuple) else bool(res)
+                    if ok:
+                        self.current_dataset_path = last_dataset
+                except Exception:
+                    pass
+
+        if start_services:
+            self.hotkeys.start()
+            self.browser_bridge.start()
+            UpdateChecker.check_for_updates_async(self._on_update_check_result)
+
+        self._append_log(f"Welcome to {__app_name__} v{__version__} by {__author__}", "SUCCESS")
+
+    def attach_window(self, window: webview.Window):
+        self._window = window
+
+    def shutdown(self):
+        try:
+            self.hotkeys.stop()
+        except Exception:
+            pass
+        try:
+            self.browser_bridge.stop()
+        except Exception:
+            pass
+        try:
+            self.orchestrator.stop()
+        except Exception:
+            pass
+
+    def _emit(self, event_name: str, payload: Any):
+        if not self._window:
+            return
+        try:
+            js = f"window.__shohojEmit && window.__shohojEmit({json.dumps(event_name)}, {json.dumps(payload)})"
+            self._window.evaluate_js(js)
+        except Exception:
+            pass
+
+    def _append_log(self, msg: str, level: str = "INFO"):
+        entry = {"time": time.strftime("%H:%M:%S"), "level": level, "msg": str(msg)}
+        self.logs.append(entry)
+        if len(self.logs) > 250:
+            self.logs = self.logs[-250:]
+        self._emit("log", entry)
+
+    # --- Core Callbacks ---
+    def _on_event_recorded(self, ev: MacroEvent):
+        self.events.append(ev)
+        self._emit("eventRecorded", self._serialize_event(ev, len(self.events) - 1))
+
+    def _on_step_started(self, step_idx: int, ev: MacroEvent):
+        self._emit("stepStarted", {"index": step_idx, "summary": ev.get_summary()})
+
+    def _on_loop_completed(self, current: int, total: int):
+        self._emit("loopCompleted", {"current": current, "total": total})
+
+    def _on_playback_finished(self, success: bool, err: str):
+        self.is_playing = False
+        self._emit("playbackFinished", {"success": success, "error": err or ""})
+
+    def _on_log_message(self, msg: str, level: str = "INFO"):
+        self._append_log(msg, level)
+
+    def _on_browser_element_picked(self, data: dict):
+        ev = MacroEvent(
+            event_type=EventType.DOM_CLICK if data.get("action") != "type" else EventType.DOM_TYPE,
+            selector=data.get("selector", ""),
+            value=data.get("value", ""),
+            delay_ms=120,
+        )
+        self.events.append(ev)
+        self._emit("eventRecorded", self._serialize_event(ev, len(self.events) - 1))
+        self._append_log(f"Picked element: {ev.selector}", "SUCCESS")
+
+    def _on_browser_status_change(self, connected: bool):
+        self.browser_connected = bool(connected)
+        self._emit("browserStatus", {"connected": self.browser_connected})
+
+    def _on_op_state_change(self, state: str, curr_row: int = 0, tot_rows: int = 0):
+        self._emit("opState", {"state": state, "curr_row": curr_row, "tot_rows": tot_rows})
+        self._emit("datasetUpdated", self._get_dataset_snapshot())
+
+    # --- Serialization Helpers ---
+    @staticmethod
+    def _serialize_event(ev: MacroEvent, idx: int) -> Dict[str, Any]:
+        return {
+            "index": idx,
+            "type": ev.event_type.name if hasattr(ev.event_type, "name") else str(ev.event_type),
+            "summary": ev.get_summary(),
+            "delay_ms": getattr(ev, "delay_ms", 100),
+            "enabled": getattr(ev, "enabled", True),
+            "selector": getattr(ev, "selector", "") or "",
+            "value": getattr(ev, "value", "") or "",
+        }
+
+    def _get_dataset_snapshot(self) -> Dict[str, Any]:
+        eng = self.player.csv_engine
+        total = eng.get_row_count() if eng else 0
+        rows_preview = []
+        done = 0
+        active_profiles = getattr(self.orchestrator, "active_row_profiles", {}) or {}
+        is_csv = hasattr(eng, "rows")
+        if eng and total > 0:
+            if is_csv:
+                indices = range(0, min(total, 150))
+            else:
+                indices = range(2, min(total, 150) + 1)
+            for idx in indices:
+                display_row = (idx + 1) if is_csv else idx
+                row_data = eng.get_row_data(idx) or {}
+                status_val = str(row_data.get("Status", row_data.get("status", "PENDING"))).strip()
+                if status_val.upper() in ("COMPLETE", "COMPLETED", "DONE", "CONFIRMED", "POLASH", "SUCCESS"):
+                    done += 1
+                rows_preview.append({
+                    "row": display_row,
+                    "data": row_data,
+                    "status": status_val or "PENDING",
+                    "profile": active_profiles.get(display_row, ""),
+                })
+        ds_name = "No dataset loaded"
+        if self.current_dataset_path:
+            if str(self.current_dataset_path).startswith("gsheet://"):
+                ds_name = str(self.current_dataset_path).replace("gsheet://", "GSheet: ")
+            else:
+                ds_name = os.path.basename(self.current_dataset_path)
+        return {
+            "path": self.current_dataset_path,
+            "name": ds_name,
+            "source_type": getattr(eng, "source_type", "local") if eng else "local",
+            "total": total,
+            "done": done,
+            "pending": max(0, total - done),
+            "headers": list(getattr(eng, "headers", []) or []) if eng else [],
+            "rows": rows_preview,
+        }
+
+    def _list_profiles(self) -> List[Dict[str, str]]:
+        profiles = []
+        cfg_dir = _find_ballot_config_dir()
+        if cfg_dir:
+            for fname in sorted(os.listdir(cfg_dir)):
+                if fname.lower().endswith(".shj"):
+                    profiles.append({
+                        "name": fname[:-4].replace("_", " "),
+                        "filename": fname,
+                        "path": os.path.join(cfg_dir, fname),
+                    })
+        return profiles[:12]
+
+    def _load_macro_internal(self, path: str):
+        events, meta = MacroStorage.load_macro_from_file(path)
+        self.events = list(events)
+        self.current_macro_path = path
+        self.current_macro_name = meta.get("name", os.path.basename(path))
+        self.current_macro_steps = MacroStorage.detect_macro_steps(self.events, meta)
+        self.orchestrator.total_stages = self.current_macro_steps
+        self.player.load_events(self.events)
+        self.settings_mgr.config.setdefault("state", {})["last_macro_path"] = path
+        self.settings_mgr.save()
+
+    # --- JS-Callable API ---
+    def get_initial_state(self) -> Dict[str, Any]:
+        saved_theme = self.settings_mgr.get("ui", "theme", "light")
+        return {
+            "app_name": __app_name__,
+            "version": __version__,
+            "author": __author__,
+            "theme": "light" if str(saved_theme).lower() != "dark" else "dark",
+            "macro": {
+                "name": self.current_macro_name,
+                "path": self.current_macro_path,
+                "steps": self.current_macro_steps,
+                "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
+            },
+            "dataset": self._get_dataset_snapshot(),
+            "profiles": self._list_profiles(),
+            "logs": self.logs[-80:],
+            "browser_connected": self.browser_connected,
+            "pending_update": self.pending_update,
+            "ai": {
+                "model": self.settings_mgr.get("ai", "model", "google/gemini-2.0-flash-001"),
+                "has_key": bool(self.settings_mgr.get("ai", "api_key", "")),
+            },
+            "gsheets": {
+                "credentials_path": self.settings_mgr.get("gsheets", "credentials_path", ""),
+                "sheet_url": self.settings_mgr.get("gsheets", "sheet_url", ""),
+                "worksheet_name": self.settings_mgr.get("gsheets", "worksheet_name", ""),
+            },
+        }
+
+    def set_theme(self, mode: str) -> Dict[str, Any]:
+        norm = "dark" if str(mode).lower() == "dark" else "light"
+        self.settings_mgr.set("ui", "theme", norm)
+        return {"theme": norm}
+
+    def toggle_record(self, mode: str = "ALL") -> Dict[str, Any]:
+        if not self.is_recording:
+            self.is_recording = True
+            self.recorder.start(mode=mode)
+            self._append_log(f"Recording started ({mode})", "INFO")
+        else:
+            recorded = self.recorder.stop()
+            self.is_recording = False
+            self.events = list(recorded) if recorded else self.events
+            self._append_log(f"Recording stopped ({len(self.events)} steps)", "SUCCESS")
+        return {
+            "recording": self.is_recording,
+            "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
+        }
+
+    def toggle_play(self, loops: int = 1, speed: float = 1.0) -> Dict[str, Any]:
+        if self.is_playing:
+            self.player.stop()
+            self.is_playing = False
+            self._append_log("Playback stopped", "WARN")
+        else:
+            if not self.events:
+                self._append_log("No macro steps to play", "WARN")
+                return {"playing": False, "error": "No steps loaded"}
+            self.is_playing = True
+            self.player.play(events=self.events, loops=max(1, int(loops)), speed=float(speed))
+            self._append_log(f"Playback started ({len(self.events)} steps @ {speed}x)", "INFO")
+        return {"playing": self.is_playing}
+
+    def stop_all(self) -> Dict[str, Any]:
+        if self.is_recording:
+            self.recorder.stop()
+            self.is_recording = False
+        if self.is_playing:
+            self.player.stop()
+            self.is_playing = False
+        self.orchestrator.stop()
+        self._append_log("Emergency Stop triggered", "WARN")
+        return {"recording": False, "playing": False}
+
+    def load_macro_path(self, path: str) -> Dict[str, Any]:
+        if not path or not os.path.exists(path):
+            return {"ok": False, "error": "File not found"}
+        self._load_macro_internal(path)
+        step_lbl = f"{self.current_macro_steps} Step{'s' if self.current_macro_steps > 1 else ''}"
+        self._append_log(f"Loaded '{self.current_macro_name}' (Auto-configured {step_lbl}, {len(self.events)} actions)", "SUCCESS")
+        return {
+            "ok": True,
+            "macro": {
+                "name": self.current_macro_name,
+                "path": self.current_macro_path,
+                "steps": self.current_macro_steps,
+                "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
+            },
+        }
+
+    def open_macro_dialog(self) -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        res = self._window.create_file_dialog(
+            webview.OPEN_DIALOG,
+            directory=_find_ballot_config_dir() or os.getcwd(),
+            file_types=("Shohoj Macro (*.shj)", "All files (*.*)"),
+        )
+        if res and len(res) > 0:
+            return self.load_macro_path(res[0])
+        return {"ok": False, "cancelled": True}
+
+    def save_macro_dialog(self) -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        res = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            directory=os.getcwd(),
+            save_filename=f"{self.current_macro_name or 'macro'}.shj",
+            file_types=("Shohoj Macro (*.shj)",),
+        )
+        if res:
+            target = res[0] if isinstance(res, (list, tuple)) else res
+            if not target.lower().endswith(".shj"):
+                target += ".shj"
+            MacroStorage.save_macro_to_file(self.events, target, name=os.path.splitext(os.path.basename(target))[0])
+            self.current_macro_path = target
+            self.current_macro_name = os.path.splitext(os.path.basename(target))[0]
+            self._append_log(f"Saved macro to {target}", "SUCCESS")
+            return {"ok": True, "path": target, "name": self.current_macro_name}
+        return {"ok": False, "cancelled": True}
+
+    def export_macro_dialog(self, fmt: str = "playwright") -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        ext = ".py" if fmt in ("playwright", "pyautogui") else ".json"
+        res = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            directory=os.getcwd(),
+            save_filename=f"{self.current_macro_name or 'macro'}{ext}",
+        )
+        if res:
+            target = res[0] if isinstance(res, (list, tuple)) else res
+            MacroExporter.export(self.events, target, fmt=fmt)
+            self._append_log(f"Exported macro ({fmt}) -> {target}", "SUCCESS")
+            return {"ok": True, "path": target}
+        return {"ok": False, "cancelled": True}
+
+    def toggle_event(self, idx: int) -> Dict[str, Any]:
+        if 0 <= idx < len(self.events):
+            self.events[idx].enabled = not getattr(self.events[idx], "enabled", True)
+        return {"events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)]}
+
+    def delete_event(self, idx: int) -> Dict[str, Any]:
+        if 0 <= idx < len(self.events):
+            self.events.pop(idx)
+        return {"events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)]}
+
+    def move_event(self, idx: int, direction: int) -> Dict[str, Any]:
+        new_idx = idx + int(direction)
+        if 0 <= idx < len(self.events) and 0 <= new_idx < len(self.events):
+            self.events[idx], self.events[new_idx] = self.events[new_idx], self.events[idx]
+        return {"events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)]}
+
+    def clear_events(self) -> Dict[str, Any]:
+        self.events.clear()
+        return {"events": []}
+
+    def open_dataset_dialog(self) -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        default_dir = os.path.join(os.getcwd(), "Ballot CSV")
+        if not os.path.isdir(default_dir):
+            default_dir = os.getcwd()
+        res = self._window.create_file_dialog(
+            webview.OPEN_DIALOG,
+            directory=default_dir,
+            file_types=("Dataset (*.csv;*.xlsx)", "All files (*.*)"),
+        )
+        if res and len(res) > 0:
+            path = res[0]
+            load_res = self.player.csv_engine.load_file(path)
+            ok = load_res[0] if isinstance(load_res, tuple) else bool(load_res)
+            if ok:
+                self.current_dataset_path = path
+                self.settings_mgr.set("state", "last_dataset_path", path)
+                self.settings_mgr.set("state", "last_dataset_source", "local")
+                snap = self._get_dataset_snapshot()
+                self._append_log(f"Loaded dataset '{snap['name']}' ({snap['total']} rows)", "SUCCESS")
+                return {"ok": True, "dataset": snap}
+            return {"ok": False, "error": "Failed to parse dataset"}
+        return {"ok": False, "cancelled": True}
+
+    def browse_gsheets_credentials(self) -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        res = self._window.create_file_dialog(
+            webview.OPEN_DIALOG,
+            directory=os.getcwd(),
+            file_types=("Service Account JSON (*.json)", "All files (*.*)"),
+        )
+        if res and len(res) > 0:
+            path = res[0]
+            self.settings_mgr.set("gsheets", "credentials_path", path)
+            return {"ok": True, "path": path}
+        return {"ok": False, "cancelled": True}
+
+    def connect_google_sheet(
+        self, sheet_url: str, credentials_path: str = "", worksheet_name: str = ""
+    ) -> Dict[str, Any]:
+        creds = (credentials_path or self.settings_mgr.get("gsheets", "credentials_path", "")).strip()
+        url = (sheet_url or self.settings_mgr.get("gsheets", "sheet_url", "")).strip()
+        ws = (worksheet_name or "").strip()
+        if not creds or not url:
+            return {"ok": False, "error": "Please provide both Service Account JSON and Google Sheet URL."}
+
+        ok, msg = self.player.csv_engine.load_google_sheet(url, creds, ws)
+        if not ok:
+            self._append_log(f"Google Sheets error: {msg}", "ERROR")
+            return {"ok": False, "error": msg}
+
+        self.settings_mgr.set("gsheets", "credentials_path", creds)
+        self.settings_mgr.set("gsheets", "sheet_url", url)
+        self.settings_mgr.set("gsheets", "worksheet_name", ws)
+        self.settings_mgr.set("state", "last_dataset_source", "gsheets")
+        self.current_dataset_path = self.player.csv_engine.filepath or ""
+        snap = self._get_dataset_snapshot()
+        self._emit("datasetUpdated", snap)
+        self._append_log(msg, "SUCCESS")
+        return {"ok": True, "message": msg, "dataset": snap}
+
+    def refresh_google_sheet(self) -> Dict[str, Any]:
+        gs_cfg = self.settings_mgr.config.get("gsheets", {})
+        return self.connect_google_sheet(
+            gs_cfg.get("sheet_url", ""),
+            gs_cfg.get("credentials_path", ""),
+            gs_cfg.get("worksheet_name", ""),
+        )
+
+    def start_operation(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        if not self.current_macro_path:
+            return {"ok": False, "error": "Please load or save a .shj macro first."}
+        if getattr(self.orchestrator, "_is_running", False):
+            if getattr(self.orchestrator, "is_waiting_manual_step", lambda: False)():
+                self.orchestrator.resume_manual_step()
+                return {"ok": True, "resumed": True}
+            if getattr(self.orchestrator, "is_waiting_stage", lambda: False)():
+                self.orchestrator.advance_stage()
+                return {"ok": True, "resumed": True}
+            return {"ok": False, "error": "Operation is already running. Click Stop first."}
+        try:
+            start_row = int(params.get("start_row") or 1)
+            end_row = int(params.get("end_row") or 9999)
+            concurrency = max(1, int(params.get("concurrency") or 1))
+            speed = float(params.get("speed") or 1.0)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "Invalid Start, End, Profiles, or Speed value."}
+        if start_row > end_row:
+            return {"ok": False, "error": f"Start row ({start_row}) cannot be greater than End row ({end_row})."}
+        threading.Thread(
+            target=self.orchestrator.execute_operation,
+            kwargs={
+                "start_row": start_row,
+                "end_row": end_row,
+                "macro_path": self.current_macro_path,
+                "target_url": str(params.get("target_url", "")),
+                "fast_fill": bool(params.get("fast_fill", True)),
+                "semi_automated": bool(params.get("semi_automated", True)),
+                "speed": speed,
+                "concurrency": concurrency,
+                "profile_column": str(params.get("profile_column", "")),
+                "auto_launch_profiles": bool(params.get("auto_launch_profiles", False)),
+            },
+            daemon=True,
+        ).start()
+        return {"ok": True}
+
+    def stop_operation(self) -> Dict[str, Any]:
+        self.orchestrator.stop()
+        return {"ok": True}
+
+    def resume_manual_step(self) -> Dict[str, Any]:
+        if getattr(self.orchestrator, "is_waiting_stage", lambda: False)():
+            self.orchestrator.advance_stage()
+        else:
+            self.orchestrator.resume_manual_step()
+        return {"ok": True}
+
+    def save_ai_settings(self, api_key: str, model: str) -> Dict[str, Any]:
+        if api_key:
+            self.settings_mgr.set("ai", "api_key", api_key.strip())
+            self.ai_client.api_key = api_key.strip()
+        if model:
+            self.settings_mgr.set("ai", "model", model.strip())
+        self._append_log("AI Co-Pilot settings saved", "SUCCESS")
+        return {"ok": True}
+
+    # --- Auto-Updater API ---
+    def _on_update_check_result(self, update_info: Optional[Dict[str, Any]]):
+        if not update_info:
+            return
+        self.pending_update = update_info
+        ver = update_info.get("version", "")
+        self._append_log(f"Remote Update Available: v{ver}", "WARN")
+        self._emit("updateAvailable", update_info)
+
+    def check_for_updates(self) -> Dict[str, Any]:
+        try:
+            info = UpdateChecker.check_for_updates_sync()
+            if info:
+                self._on_update_check_result(info)
+                return {"ok": True, "update": info, "current_version": __version__}
+            return {"ok": True, "update": None, "current_version": __version__}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "current_version": __version__}
+
+    def start_auto_update(self) -> Dict[str, Any]:
+        if not self.pending_update:
+            return {"ok": False, "error": "No pending update available."}
+        if self._update_downloading:
+            return {"ok": False, "error": "Update download is already in progress."}
+
+        download_url = self.pending_update.get("download_url", "")
+        html_url = self.pending_update.get("html_url", "https://github.com/ypolash/shohojmacro/releases")
+        ver = self.pending_update.get("version", "")
+        if not download_url:
+            return {"ok": False, "error": "Missing release download URL."}
+
+        self._update_downloading = True
+        cancel_event = threading.Event()
+        self._update_cancel_event = cancel_event
+
+        def worker():
+            last_emit = [0.0]
+
+            def on_progress(downloaded: int, total: int, speed: float):
+                if cancel_event.is_set():
+                    return
+                now = time.time()
+                if now - last_emit[0] < 0.15 and downloaded < total:
+                    return
+                last_emit[0] = now
+                percent = (downloaded / total * 100.0) if total > 0 else 0.0
+                self._emit("updateProgress", {
+                    "downloaded": downloaded,
+                    "total": total,
+                    "speed": speed,
+                    "percent": round(percent, 1),
+                })
+
+            try:
+                zip_path = UpdateChecker.download_update_package(
+                    download_url,
+                    progress_callback=on_progress,
+                    cancel_event=cancel_event,
+                )
+                if cancel_event.is_set():
+                    return
+                self._emit("updateComplete", {"version": ver})
+                time.sleep(0.8)
+                UpdateChecker.launch_updater_batch(zip_path)
+            except Exception as e:
+                self._update_downloading = False
+                self._emit("updateError", {
+                    "error": str(e),
+                    "cancelled": cancel_event.is_set(),
+                    "html_url": html_url,
+                })
+
+        threading.Thread(target=worker, daemon=True).start()
+        return {"ok": True}
+
+    def cancel_auto_update(self) -> Dict[str, Any]:
+        if self._update_cancel_event:
+            self._update_cancel_event.set()
+        self._update_downloading = False
+        return {"ok": True}
+
+    def open_release_page(self, url: str = "") -> Dict[str, Any]:
+        target = url or (self.pending_update or {}).get("html_url") or "https://github.com/ypolash/shohojmacro/releases"
+        webbrowser.open(target)
+        return {"ok": True}
+
+
+def run_web_studio():
+    init_dpi_awareness()
+    api = WebBridgeAPI(start_services=True)
+    web_dir = _resolve_web_dir()
+    index_path = os.path.join(web_dir, "index.html")
+
+    window = webview.create_window(
+        title=f"{__app_name__} v{__version__} • Studio",
+        url=index_path,
+        js_api=api,
+        width=1320,
+        height=820,
+        min_size=(1040, 680),
+        background_color="#ECEEF2",
+    )
+    api.attach_window(window)
+    window.events.closed += api.shutdown
+    webview.start(debug=False)

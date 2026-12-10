@@ -42,23 +42,26 @@ class CSVDockPanel(GlassCard):
     def _build_ui(self):
         # Header
         top_frame = ctk.CTkFrame(self, fg_color="transparent")
-        top_frame.pack(fill="x", padx=10, pady=(8, 4))
+        top_frame.pack(fill="x", padx=10, pady=(10, 6))
 
         ctk.CTkLabel(
             top_frame,
             text="📊 CSV Dataset Dock",
             font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=12, weight="bold"),
-            text_color=GlassTheme.ACCENT_EMERALD,
+            text_color=GlassTheme.TEXT_PRIMARY,
         ).pack(side="left")
 
         # Action Buttons
         self.btn_load = ctk.CTkButton(
             self,
             text="📁 Load CSV Dataset",
-            height=28,
-            corner_radius=6,
-            fg_color="#143A22",
+            height=30,
+            corner_radius=8,
+            fg_color=GlassTheme.BG_SUCCESS_SUBTLE,
             hover_color=GlassTheme.ACCENT_EMERALD,
+            text_color=GlassTheme.TEXT_SUCCESS,
+            border_width=1,
+            border_color=GlassTheme.ACCENT_EMERALD,
             font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=11, weight="bold"),
             command=self._load_csv_file,
         )
@@ -66,17 +69,23 @@ class CSVDockPanel(GlassCard):
         GlassTooltip(self.btn_load, "Upload a CSV file for automated form filling and registration")
 
         # Status Card
-        self.status_card = ctk.CTkFrame(self, fg_color="#10121A", corner_radius=6)
-        self.status_card.pack(fill="x", padx=10, pady=4)
+        self.status_card = ctk.CTkFrame(
+            self,
+            fg_color=GlassTheme.CARD_BG_SECONDARY,
+            border_color=GlassTheme.CARD_BORDER,
+            border_width=1,
+            corner_radius=8,
+        )
+        self.status_card.pack(fill="x", padx=10, pady=6)
 
         self.lbl_file_info = ctk.CTkLabel(
             self.status_card,
             text="No CSV Loaded (Single Mode)",
-            font=ctk.CTkFont(size=10),
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10),
             text_color=GlassTheme.TEXT_MUTED,
             wraplength=170,
         )
-        self.lbl_file_info.pack(padx=8, pady=6)
+        self.lbl_file_info.pack(padx=8, pady=8)
 
         # Variables Badge Container
         self.badge_frame = ctk.CTkFrame(self, fg_color="transparent")
@@ -89,12 +98,15 @@ class CSVDockPanel(GlassCard):
         self.btn_preview = ctk.CTkButton(
             self.bot_frame,
             text="👁️ View Data",
-            width=75,
-            height=24,
-            corner_radius=6,
+            width=80,
+            height=26,
+            corner_radius=8,
             fg_color=GlassTheme.CARD_BG_SECONDARY,
-            hover_color="#333A4D",
-            font=ctk.CTkFont(size=10),
+            hover_color=GlassTheme.CARD_BG_HOVER,
+            text_color=GlassTheme.TEXT_PRIMARY,
+            border_width=1,
+            border_color=GlassTheme.CARD_BORDER,
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
             state="disabled",
             command=self._open_data_viewer,
         )
@@ -103,12 +115,15 @@ class CSVDockPanel(GlassCard):
         self.btn_clear = ctk.CTkButton(
             self.bot_frame,
             text="✕ Clear",
-            width=55,
-            height=24,
-            corner_radius=6,
-            fg_color=GlassTheme.CARD_BG_SECONDARY,
+            width=60,
+            height=26,
+            corner_radius=8,
+            fg_color=GlassTheme.BG_DANGER_SUBTLE,
             hover_color=GlassTheme.ACCENT_RED,
-            font=ctk.CTkFont(size=10),
+            text_color=GlassTheme.TEXT_DANGER,
+            border_width=1,
+            border_color=GlassTheme.ACCENT_RED,
+            font=ctk.CTkFont(family=GlassTheme.FONT_FAMILY, size=10, weight="bold"),
             state="disabled",
             command=self._clear_csv,
         )
@@ -123,6 +138,11 @@ class CSVDockPanel(GlassCard):
 
         success, msg = self.csv_engine.load_file(path)
         if success:
+            try:
+                sm = SettingsManager()
+                sm.set("state", "last_csv_path", path)
+            except Exception:
+                pass
             self._update_display()
             if self.on_dataset_changed:
                 self.on_dataset_changed()
@@ -131,6 +151,11 @@ class CSVDockPanel(GlassCard):
 
     def _clear_csv(self):
         self.csv_engine.clear()
+        try:
+            sm = SettingsManager()
+            sm.set("state", "last_csv_path", "")
+        except Exception:
+            pass
         self._update_display()
         if self.on_dataset_changed:
             self.on_dataset_changed()
@@ -169,7 +194,7 @@ class CSVDockPanel(GlassCard):
                     scroll_box,
                     text=var_tag,
                     height=22,
-                    corner_radius=4,
+                    corner_radius=8,
                     fg_color="#182436",
                     hover_color=GlassTheme.ACCENT_BLUE,
                     text_color=GlassTheme.ACCENT_CYAN,

@@ -12,4 +12,5 @@ if exist "C:\Users\ryanh\.cache\codex-runtimes\codex-primary-runtime\dependencie
     set "PYTHON_EXE=C:\Users\ryanh\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 )
 
-"%PYTHON_EXE%" main.py
+start "" "%PYTHON_EXE%" main.py
+exit /b 0

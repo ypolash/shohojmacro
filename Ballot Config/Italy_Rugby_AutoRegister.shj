@@ -1,0 +1,74 @@
+{
+  "metadata": {
+    "name": "Italy Rugby (FIR) Account Registration - 2-Step Complete Automation",
+    "version": "1.0.0",
+    "description": "2-Step automated account registration for Italian Rugby Federation / FIR (federugby.it). Step 1: Enter Email and click 'Continues' in the Enter FIR modal. Step 2: Fill Name, Surname, Password, Date of Birth (dd/mm/yyyy), and click 'Register'.",
+    "target_url": "https://www.federugby.it",
+    "event_count": 8
+  },
+  "events": [
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"email\"], input[name*=\"email\" i], input[id*=\"email\" i], input[placeholder*=\"email\" i], input[placeholder*=\"mail\" i]",
+      "text": "{{Email}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Type Email in Enter FIR modal"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Continua\"), button:has-text(\"Continues\"), button:has-text(\"Continue\"), input[type=\"submit\"][value*=\"Continua\" i], input[type=\"submit\"][value*=\"Continue\" i], button[type=\"submit\"]",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 1] Click 'Continues' Button"
+    },
+    {
+      "event_type": "delay",
+      "delay_ms": 2500,
+      "jitter_ms": 300,
+      "comment": "[Step 1 -> Step 2] Wait for Registration modal to appear"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Nome\"], input[placeholder*=\"Nome\" i]:not([placeholder*=\"Cognome\" i]), input[name*=\"nome\" i]:not([name*=\"cognome\" i]), input[id*=\"nome\" i]:not([id*=\"cognome\" i]), input[placeholder=\"Name\"], input[placeholder*=\"Name\" i]:not([placeholder*=\"Surname\" i]):not([placeholder*=\"Last\" i]), input[name*=\"first\" i], input[name=\"name\" i], input[id*=\"first\" i], input[id=\"name\" i]",
+      "text": "{{First_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Name (First Name)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Cognome\"], input[placeholder*=\"Cognome\" i], input[name*=\"cognome\" i], input[id*=\"cognome\" i], input[placeholder=\"Surname\"], input[placeholder*=\"Surname\" i], input[name*=\"surname\" i], input[name*=\"last\" i], input[id*=\"surname\" i], input[id*=\"last\" i]",
+      "text": "{{Last_Name}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Surname (Last Name)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[placeholder=\"Enter your password\"], input[placeholder*=\"password\" i], input[type=\"password\"], input[name*=\"password\" i], input[id*=\"password\" i]",
+      "text": "{{Password}}",
+      "delay_after_ms": 120,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Type Password (at least 8 characters)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "input[type=\"date\"], input[placeholder=\"dd/mm/yyyy\"], input[placeholder*=\"dd/mm/yyyy\" i], input[name*=\"birth\" i], input[name*=\"dob\" i], input[id*=\"birth\" i], input[id*=\"dob\" i], input[id*=\"date\" i]",
+      "text": "{{DOB}}",
+      "delay_after_ms": 150,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Enter Date of Birth (dd/mm/yyyy)"
+    },
+    {
+      "event_type": "cdp_physical_input",
+      "selector": "button:has-text(\"Registrati\"), button:has-text(\"Register\"), input[type=\"submit\"][value*=\"Registrati\" i], input[type=\"submit\"][value*=\"Register\" i], button[type=\"submit\"]",
+      "text": "",
+      "delay_after_ms": 500,
+      "error_policy": "retry_3",
+      "comment": "[Step 2] Click 'Register' Button"
+    }
+  ]
+}
+
