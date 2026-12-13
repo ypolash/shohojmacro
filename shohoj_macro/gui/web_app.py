@@ -105,7 +105,7 @@ class WebBridgeAPI:
         )
         self.orchestrator.on_log = self._on_log_message
         self.orchestrator.on_execution_state_change = self._on_op_state_change
-        self.player.csv_engine.on_status_change = lambda *_: self._emit("datasetUpdated", self._get_dataset_snapshot())
+        self.player.csv_engine.on_status_change = self._on_dataset_status_change
 
         # Restore last macro if available
         last_macro = self.settings_mgr.config.get("state", {}).get("last_macro_path")
@@ -115,30 +115,33 @@ class WebBridgeAPI:
             except Exception:
                 pass
 
-        # Restore last imported CSV/Excel dataset or Google Sheet if available
-        last_source = self.settings_mgr.config.get("state", {}).get("last_dataset_source", "local")
-        if last_source == "gsheets":
-            gs_cfg = self.settings_mgr.config.get("gsheets", {})
-            gs_url = gs_cfg.get("sheet_url", "")
-            gs_creds = gs_cfg.get("credentials_path", "")
-            gs_ws = gs_cfg.get("worksheet_name", "")
-            if gs_url and gs_creds and os.path.exists(gs_creds):
-                try:
-                    ok, _ = self.player.csv_engine.load_google_sheet(gs_url, gs_creds, gs_ws)
-                    if ok:
-                        self.current_dataset_path = self.player.csv_engine.filepath or ""
-                except Exception:
-                    pass
-        else:
-            last_dataset = self.settings_mgr.config.get("state", {}).get("last_dataset_path")
-            if last_dataset and os.path.exists(last_dataset):
-                try:
-                    res = self.player.csv_engine.load_file(last_dataset)
-                    ok = res[0] if isinstance(res, tuple) else bool(res)
-                    if ok:
-                        self.current_dataset_path = last_dataset
-                except Exception:
-                    pass
+        # Restore last saved sheet snapshot first (preserves exact rows & statuses across restarts)
+        restored = self._restore_dataset_snapshot(reconnect_gsheets=start_services)
+        if not restored:
+            # Fallback: restore from last Google Sheet or local dataset path
+            last_source = self.settings_mgr.config.get("state", {}).get("last_dataset_source", "local")
+            if last_source == "gsheets":
+                gs_cfg = self.settings_mgr.config.get("gsheets", {})
+                gs_url = gs_cfg.get("sheet_url", "")
+                gs_creds = gs_cfg.get("credentials_path", "")
+                gs_ws = gs_cfg.get("worksheet_name", "")
+                if gs_url and gs_creds and os.path.exists(gs_creds):
+                    try:
+                        ok, _ = self.player.csv_engine.load_google_sheet(gs_url, gs_creds, gs_ws)
+                        if ok:
+                            self.current_dataset_path = self.player.csv_engine.filepath or ""
+                    except Exception:
+                        pass
+            else:
+                last_dataset = self.settings_mgr.config.get("state", {}).get("last_dataset_path")
+                if last_dataset and os.path.exists(last_dataset):
+                    try:
+                        res = self.player.csv_engine.load_file(last_dataset)
+                        ok = res[0] if isinstance(res, tuple) else bool(res)
+                        if ok:
+                            self.current_dataset_path = last_dataset
+                    except Exception:
+                        pass
 
         if start_services:
             self.hotkeys.start()
@@ -152,6 +155,10 @@ class WebBridgeAPI:
 
     def shutdown(self):
         try:
+            self._save_dataset_snapshot()
+        except Exception:
+            pass
+        try:
             self.hotkeys.stop()
         except Exception:
             pass
@@ -163,6 +170,73 @@ class WebBridgeAPI:
             self.orchestrator.stop()
         except Exception:
             pass
+
+    def _dataset_snapshot_path(self) -> str:
+        base_dir = os.path.dirname(self.settings_mgr.settings_file)
+        return os.path.join(base_dir, "last_dataset_snapshot.json")
+
+    def _save_dataset_snapshot(self):
+        eng = getattr(self.player, "csv_engine", None)
+        if not eng or not getattr(eng, "rows", None):
+            return
+        payload = {
+            "filepath": getattr(eng, "filepath", "") or self.current_dataset_path or "",
+            "source_type": getattr(eng, "source_type", "local") or "local",
+            "headers": list(getattr(eng, "headers", []) or []),
+            "rows": [dict(r) for r in eng.rows],
+        }
+        snap_path = self._dataset_snapshot_path()
+        tmp_path = snap_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        os.replace(tmp_path, snap_path)
+
+    def _restore_dataset_snapshot(self, reconnect_gsheets: bool = True) -> bool:
+        snap_path = self._dataset_snapshot_path()
+        if not os.path.exists(snap_path):
+            return False
+        try:
+            with open(snap_path, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+            rows = payload.get("rows") or []
+            headers = payload.get("headers") or []
+            if not rows or not headers:
+                return False
+            eng = self.player.csv_engine
+            eng.headers = list(headers)
+            eng.rows = [dict(r) for r in rows]
+            eng.filepath = payload.get("filepath") or ""
+            eng.source_type = payload.get("source_type", "local") or "local"
+            eng.current_row_idx = 0
+            eng.is_loaded = True
+            self.current_dataset_path = eng.filepath
+
+            if eng.source_type == "gsheets" and reconnect_gsheets:
+                gs_cfg = self.settings_mgr.config.get("gsheets", {})
+                gs_url = gs_cfg.get("sheet_url", "")
+                gs_creds = gs_cfg.get("credentials_path", "")
+                gs_ws = gs_cfg.get("worksheet_name", "")
+                if gs_url and gs_creds and os.path.exists(gs_creds):
+                    def _reconnect():
+                        try:
+                            from shohoj_macro.core.gsheets_sync import GoogleSheetsClient
+                            client = GoogleSheetsClient()
+                            ok, _, _, _ = client.connect_and_load(gs_url, gs_creds, gs_ws)
+                            if ok:
+                                eng.gsheet_client = client
+                        except Exception:
+                            pass
+                    threading.Thread(target=_reconnect, daemon=True).start()
+            return True
+        except Exception:
+            return False
+
+    def _on_dataset_status_change(self, *_):
+        try:
+            self._save_dataset_snapshot()
+        except Exception:
+            pass
+        self._emit("datasetUpdated", self._get_dataset_snapshot())
 
     def _emit(self, event_name: str, payload: Any):
         if not self._window:
@@ -239,9 +313,9 @@ class WebBridgeAPI:
         is_csv = hasattr(eng, "rows")
         if eng and total > 0:
             if is_csv:
-                indices = range(0, min(total, 150))
+                indices = range(0, total)
             else:
-                indices = range(2, min(total, 150) + 1)
+                indices = range(2, total + 1)
             for idx in indices:
                 display_row = (idx + 1) if is_csv else idx
                 row_data = eng.get_row_data(idx) or {}
@@ -473,6 +547,7 @@ class WebBridgeAPI:
                 self.current_dataset_path = path
                 self.settings_mgr.set("state", "last_dataset_path", path)
                 self.settings_mgr.set("state", "last_dataset_source", "local")
+                self._save_dataset_snapshot()
                 snap = self._get_dataset_snapshot()
                 self._append_log(f"Loaded dataset '{snap['name']}' ({snap['total']} rows)", "SUCCESS")
                 return {"ok": True, "dataset": snap}
@@ -512,6 +587,7 @@ class WebBridgeAPI:
         self.settings_mgr.set("gsheets", "worksheet_name", ws)
         self.settings_mgr.set("state", "last_dataset_source", "gsheets")
         self.current_dataset_path = self.player.csv_engine.filepath or ""
+        self._save_dataset_snapshot()
         snap = self._get_dataset_snapshot()
         self._emit("datasetUpdated", snap)
         self._append_log(msg, "SUCCESS")

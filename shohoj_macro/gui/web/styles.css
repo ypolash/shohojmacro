@@ -38,6 +38,37 @@
   --track-color: rgba(255, 255, 255, 0.1);
 }
 
+/* Circular theme reveal via View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-ripple-fallback {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+#btnTheme svg {
+  transition: transform 0.35s var(--ease-spring);
+}
+#btnTheme:active svg {
+  transform: scale(0.85) rotate(-20deg);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -286,6 +317,28 @@ body {
 .rc-num {
   font-size: 12px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+
+@keyframes rcNumBump {
+  0% { transform: translateY(3px) scale(0.85); opacity: 0.6; }
+  55% { transform: translateY(-2px) scale(1.18); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes rcCardPulse {
+  0% { transform: scale(1); box-shadow: var(--glass-shadow); }
+  45% { transform: scale(1.06); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22), var(--glass-shadow); }
+  100% { transform: scale(1); box-shadow: var(--glass-shadow); }
+}
+
+.rc-num.rc-bump {
+  animation: rcNumBump 0.38s var(--ease-spring);
+}
+
+.rail-count-card.rc-pulse {
+  animation: rcCardPulse 0.48s var(--ease-spring);
 }
 
 .rc-done .rc-num { color: var(--accent-emerald); }
@@ -865,7 +918,8 @@ input[type="number"] { width: 68px; text-align: center; }
 .ops-field.dataset-group .dataset-btn-row { display: flex; gap: 6px; width: 100%; align-items: center; }
 .ops-field.dataset-group #btnLoadDataset { flex: 1 1 auto; min-width: 0; }
 .ops-field.dataset-group #btnOpsGSheet { flex: 0 0 auto; padding: 0 12px; white-space: nowrap; }
-.ops-field.dataset-group #btnOpsRefreshGSheet { flex: 0 0 36px; width: 36px; padding: 0; justify-content: center; }
+.ops-field.dataset-group #btnOpsRefreshGSheet { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; align-items: center; justify-content: center; }
+.ops-field.dataset-group #btnOpsRefreshGSheet svg { width: 15px; height: 15px; display: block; flex-shrink: 0; }
 .ops-field.small { flex: 0 0 88px; min-width: 82px; }
 .ops-field.tiny { flex: 0 0 64px; min-width: 58px; }
 .ops-field.tiny input[type="number"] { width: 100%; padding: 0 6px; }

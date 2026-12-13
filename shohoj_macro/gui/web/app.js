@@ -1,6 +1,6 @@
 const state = {
   theme: "light",
-  version: "3.0.0",
+  version: "3.0.1",
   macro: { name: "Untitled Macro", path: "", events: [] },
   dataset: { name: "No dataset loaded", total: 0, done: 0, pending: 0, headers: [], rows: [] },
   profiles: [],
@@ -72,6 +72,61 @@ function setTheme(mode) {
   document.getElementById("themeIconMoon").classList.toggle("hidden", state.theme !== "dark");
 }
 
+async function animateThemeChange(mode, originEl) {
+  const next = mode === "dark" ? "dark" : "light";
+  if (state.theme === next) return;
+
+  const rect = originEl?.getBoundingClientRect?.();
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+  const y = rect ? rect.top + rect.height / 2 : 28;
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  if (typeof document.startViewTransition === "function") {
+    try {
+      const transition = document.startViewTransition(() => {
+        setTheme(next);
+      });
+      await transition.ready;
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+      await transition.finished;
+      return;
+    } catch (_) {
+      // Fall through to ripple fallback if view transition is interrupted
+    }
+  }
+
+  const ripple = document.createElement("div");
+  ripple.className = "theme-ripple-fallback";
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  ripple.style.width = `${endRadius * 2}px`;
+  ripple.style.height = `${endRadius * 2}px`;
+  ripple.style.background = next === "dark" ? "#0D0F14" : "#ECEEF2";
+  document.body.appendChild(ripple);
+  void ripple.offsetWidth;
+  ripple.style.transform = "translate(-50%, -50%) scale(1)";
+  setTimeout(() => setTheme(next), 220);
+  setTimeout(() => {
+    ripple.style.opacity = "0";
+    setTimeout(() => ripple.remove(), 260);
+  }, 480);
+}
+
 function switchView(viewId, titleText) {
   document.querySelectorAll(".rail-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === viewId);
@@ -106,6 +161,45 @@ function renderWorkloadChart() {
   });
 }
 
+function animateCountText(el, targetVal, bumpClass = "rc-bump") {
+  if (!el) return false;
+  const next = Number(targetVal) || 0;
+  if (el.dataset.val === undefined) {
+    el.dataset.val = String(next);
+    el.textContent = String(next);
+    return false;
+  }
+  const prev = Number(el.dataset.val);
+  if (prev === next) return false;
+  el.dataset.val = String(next);
+
+  el.classList.remove(bumpClass);
+  void el.offsetWidth;
+  el.classList.add(bumpClass);
+
+  if (el._countRaf) cancelAnimationFrame(el._countRaf);
+  const diff = Math.abs(next - prev);
+  if (diff <= 1) {
+    el.textContent = String(next);
+    return true;
+  }
+  const duration = Math.min(420, 180 + diff * 18);
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = String(Math.round(prev + (next - prev) * eased));
+    if (t < 1) {
+      el._countRaf = requestAnimationFrame(step);
+    } else {
+      el.textContent = String(next);
+      el._countRaf = null;
+    }
+  };
+  el._countRaf = requestAnimationFrame(step);
+  return true;
+}
+
 function renderGauges() {
   const { total, done, pending, name } = state.dataset;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -125,9 +219,16 @@ function renderGauges() {
   const railDone = document.getElementById("railDoneCount");
   const railLeft = document.getElementById("railLeftCount");
   const railCard = document.getElementById("railCountCard");
-  if (railDone) railDone.textContent = String(done);
-  if (railLeft) railLeft.textContent = String(pending);
-  if (railCard) railCard.setAttribute("data-tip", `Completed: ${done} • Left: ${pending}`);
+  const doneChanged = animateCountText(railDone, done);
+  const leftChanged = animateCountText(railLeft, pending);
+  if (railCard) {
+    railCard.setAttribute("data-tip", `Completed: ${done} • Left: ${pending}`);
+    if (doneChanged || leftChanged) {
+      railCard.classList.remove("rc-pulse");
+      void railCard.offsetWidth;
+      railCard.classList.add("rc-pulse");
+    }
+  }
 }
 
 function renderStudio() {
@@ -295,6 +396,23 @@ function renderLogs() {
   el.scrollTop = el.scrollHeight;
 }
 
+function syncDatasetRowRange(force = false, prevTotal = null) {
+  const endEl = document.getElementById("opsEndRow");
+  const startEl = document.getElementById("opsStartRow");
+  if (!endEl) return;
+  const total = Number(state.dataset?.total ?? state.dataset?.rows?.length ?? 0);
+  if (total > 0) {
+    if (force || endEl.value === "9999" || !endEl.value || (prevTotal !== null && prevTotal !== total)) {
+      endEl.value = String(total);
+    }
+    if (startEl && Number(startEl.value) > total) {
+      startEl.value = "1";
+    }
+  } else if (force) {
+    endEl.value = "1";
+  }
+}
+
 function renderAll() {
   renderWorkloadChart();
   renderGauges();
@@ -327,7 +445,9 @@ window.__shohojEmit = (eventName, payload) => {
       resumeBtn.classList.toggle("is-waiting", st === "WAITING_MANUAL" || st === "WAITING_STAGE");
     }
   } else if (eventName === "datasetUpdated") {
+    const prevTotal = Number(state.dataset?.total ?? state.dataset?.rows?.length ?? 0);
     state.dataset = payload;
+    syncDatasetRowRange(false, prevTotal);
     renderGauges();
     renderDatasetTable();
   } else if (eventName === "hotkeyRecord") {
@@ -452,6 +572,7 @@ window.addEventListener("pywebviewready", async () => {
     if (init.gsheets.worksheet_name) document.getElementById("gsWorksheetName").value = init.gsheets.worksheet_name;
   }
 
+  syncDatasetRowRange(true);
   renderAll();
 
   // Navigation
@@ -468,19 +589,19 @@ window.addEventListener("pywebviewready", async () => {
   if (init.pending_update) {
     showUpdateModal(init.pending_update);
   }
-  document.getElementById("btnSetLight").addEventListener("click", async () => {
-    setTheme("light");
+  document.getElementById("btnSetLight").addEventListener("click", async (e) => {
+    await animateThemeChange("light", e.currentTarget);
     await api().set_theme("light");
   });
-  document.getElementById("btnSetDark").addEventListener("click", async () => {
-    setTheme("dark");
+  document.getElementById("btnSetDark").addEventListener("click", async (e) => {
+    await animateThemeChange("dark", e.currentTarget);
     await api().set_theme("dark");
   });
 
   // Theme
-  document.getElementById("btnTheme").addEventListener("click", async () => {
+  document.getElementById("btnTheme").addEventListener("click", async (e) => {
     const next = state.theme === "light" ? "dark" : "light";
-    setTheme(next);
+    await animateThemeChange(next, e.currentTarget);
     await api().set_theme(next);
   });
 
@@ -561,6 +682,7 @@ window.addEventListener("pywebviewready", async () => {
     const res = await api().open_dataset_dialog();
     if (res?.ok) {
       state.dataset = res.dataset;
+      syncDatasetRowRange(true);
       renderAll();
       showToast(`Loaded ${res.dataset.total} rows`);
     }
@@ -578,6 +700,7 @@ window.addEventListener("pywebviewready", async () => {
     const res = await api().connect_google_sheet(url, creds, ws);
     if (res?.ok) {
       state.dataset = res.dataset;
+      syncDatasetRowRange(true);
       renderAll();
       showToast(`Synced ${res.dataset.total} rows from Google Sheets`);
     } else {
@@ -589,6 +712,7 @@ window.addEventListener("pywebviewready", async () => {
     const res = await api().refresh_google_sheet();
     if (res?.ok) {
       state.dataset = res.dataset;
+      syncDatasetRowRange(true);
       renderAll();
       showToast(`Refreshed ${res.dataset.total} rows`);
     } else {
@@ -610,6 +734,7 @@ window.addEventListener("pywebviewready", async () => {
     const res = await api().connect_google_sheet(url, creds, ws);
     if (res?.ok) {
       state.dataset = res.dataset;
+      syncDatasetRowRange(true);
       renderAll();
       showToast(res.message || `Loaded ${res.dataset.total} rows`);
     } else {

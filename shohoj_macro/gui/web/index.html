@@ -232,7 +232,13 @@
                 <div class="dataset-btn-row">
                   <button class="btn-secondary full ellipsis" id="btnLoadDataset">Import CSV</button>
                   <button class="btn-secondary" id="btnOpsGSheet" title="Connect Google Sheet">GSheet</button>
-                  <button class="btn-secondary" id="btnOpsRefreshGSheet" title="Refresh Google Sheet" style="display:none;">↻</button>
+                  <button class="btn-secondary" id="btnOpsRefreshGSheet" title="Refresh Google Sheet" style="display:none;" aria-label="Refresh Google Sheet">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <polyline points="1 20 1 14 7 14"></polyline>
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                  </button>
                 </div>
               </div>
               <div class="ops-field small">
@@ -361,7 +367,7 @@
                 </div>
               </div>
               <div class="form-stack">
-                <div class="profile-item"><span class="profile-name">Version</span><span class="soft-badge" id="settingsVersion">v3.0.0</span></div>
+                <div class="profile-item"><span class="profile-name">Version</span><span class="soft-badge" id="settingsVersion">v3.0.1</span></div>
                 <div class="profile-item"><span class="profile-name">Engine</span><span class="soft-badge">Playwright + CDP + Win32</span></div>
               </div>
               <div class="card-actions" style="margin-top:12px;">
@@ -413,7 +419,7 @@
       <div class="update-version-row">
         <div class="update-ver-box">
           <span class="eyebrow">Current</span>
-          <strong id="updateCurrentVer">v3.0.0</strong>
+          <strong id="updateCurrentVer">v3.0.1</strong>
         </div>
         <span class="update-arrow">→</span>
         <div class="update-ver-box update-ver-latest">
