@@ -5,6 +5,7 @@ Bridges Python core automation engines to a modern HTML/CSS/JS UI via pywebview.
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -60,6 +61,10 @@ class WebBridgeAPI:
         self.current_macro_path: str = ""
         self.current_macro_name: str = "Untitled Macro"
         self.current_macro_steps: int = 1
+        self.current_macro_meta: Dict[str, Any] = {}
+        self.enabled_steps: List[int] = []
+        self.macro_presets: List[str] = []
+        self._preset_meta_cache: Dict[str, Dict[str, Any]] = {}
         self.current_dataset_path: str = ""
         self.logs: List[Dict[str, str]] = []
         self.browser_connected: bool = False
@@ -107,11 +112,24 @@ class WebBridgeAPI:
         self.orchestrator.on_execution_state_change = self._on_op_state_change
         self.player.csv_engine.on_status_change = self._on_dataset_status_change
 
-        # Restore last macro if available
+        # Restore workspace presets & last active macro if available
+        saved_presets = self.settings_mgr.config.get("state", {}).get("macro_presets", [])
+        if isinstance(saved_presets, list):
+            for p in saved_presets:
+                if isinstance(p, str) and p and os.path.exists(p):
+                    norm_p = os.path.normpath(p)
+                    if norm_p not in self.macro_presets:
+                        self.macro_presets.append(norm_p)
+
         last_macro = self.settings_mgr.config.get("state", {}).get("last_macro_path")
         if last_macro and os.path.exists(last_macro):
             try:
                 self._load_macro_internal(last_macro)
+            except Exception:
+                pass
+        elif self.macro_presets:
+            try:
+                self._load_macro_internal(self.macro_presets[0])
             except Exception:
                 pass
 
@@ -358,15 +376,180 @@ class WebBridgeAPI:
                     })
         return profiles[:12]
 
+    def _get_macro_steps_info(self) -> List[Dict[str, Any]]:
+        if not self.events:
+            return []
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        enabled_set = set(self.enabled_steps) if self.enabled_steps else set(range(1, len(stages) + 1))
+        info: List[Dict[str, Any]] = []
+        for idx, stg in enumerate(stages, start=1):
+            actions: List[str] = []
+            for ev in stg:
+                raw_comment = (getattr(ev, "comment", "") or "").strip()
+                cleaned = re.sub(r"^\s*\[\s*step\s*\d+\s*\]\s*", "", raw_comment, flags=re.IGNORECASE).strip()
+                item_label = cleaned or ev.get_summary()
+                if item_label and item_label not in actions:
+                    actions.append(item_label)
+            summary = " • ".join(actions) if actions else f"Step {idx}"
+            is_enabled = idx in enabled_set
+            info.append({
+                "step": idx,
+                "label": f"Step {idx}",
+                "summary": summary,
+                "actions": actions,
+                "action_count": len(stg),
+                "enabled": is_enabled,
+                "frozen": not is_enabled,
+            })
+        return info
+
+    def _save_presets_state(self):
+        state_cfg = self.settings_mgr.config.setdefault("state", {})
+        state_cfg["macro_presets"] = list(self.macro_presets)
+        self.settings_mgr.save()
+
+    def _register_preset_path(self, path: str) -> bool:
+        if not path:
+            return False
+        norm_p = os.path.normpath(path)
+        if norm_p not in self.macro_presets:
+            self.macro_presets.append(norm_p)
+            self._save_presets_state()
+            return True
+        return False
+
+    def _get_preset_meta(self, path: str) -> Optional[Dict[str, Any]]:
+        if not path or not os.path.exists(path):
+            return None
+        norm_p = os.path.normpath(path)
+        try:
+            mtime = os.path.getmtime(norm_p)
+        except OSError:
+            return None
+        cached = self._preset_meta_cache.get(norm_p)
+        if cached and cached.get("mtime") == mtime:
+            return cached
+        try:
+            events, meta = MacroStorage.load_macro_from_file(norm_p)
+            stages = OperationOrchestrator.split_into_stages(events, metadata=meta or {})
+            steps = max(MacroStorage.detect_macro_steps(events, meta or {}), len(stages))
+            name = (meta or {}).get("name") or os.path.splitext(os.path.basename(norm_p))[0]
+            info = {
+                "mtime": mtime,
+                "name": name,
+                "filename": os.path.basename(norm_p),
+                "steps": steps,
+                "stage_count": len(stages),
+                "action_count": len(events),
+            }
+            self._preset_meta_cache[norm_p] = info
+            return info
+        except Exception:
+            return {
+                "mtime": mtime,
+                "name": os.path.splitext(os.path.basename(norm_p))[0],
+                "filename": os.path.basename(norm_p),
+                "steps": 1,
+                "stage_count": 1,
+                "action_count": 0,
+            }
+
+    def _serialize_presets(self) -> List[Dict[str, Any]]:
+        active_norm = os.path.normpath(self.current_macro_path) if self.current_macro_path else ""
+        step_cfgs = self.settings_mgr.config.get("macro_step_config", {})
+        items: List[Dict[str, Any]] = []
+        valid_paths: List[str] = []
+        for p in self.macro_presets:
+            norm_p = os.path.normpath(p)
+            if not os.path.exists(norm_p):
+                continue
+            valid_paths.append(norm_p)
+            meta = self._get_preset_meta(norm_p)
+            if not meta:
+                continue
+            stage_count = max(1, int(meta.get("stage_count") or 1))
+            saved_cfg = step_cfgs.get(norm_p)
+            if isinstance(saved_cfg, list) and saved_cfg:
+                enabled = sorted(set(
+                    int(s) for s in saved_cfg
+                    if isinstance(s, (int, str)) and str(s).isdigit() and 1 <= int(s) <= stage_count
+                )) or list(range(1, stage_count + 1))
+            else:
+                enabled = list(range(1, stage_count + 1))
+            items.append({
+                "path": norm_p,
+                "name": meta["name"],
+                "filename": meta["filename"],
+                "steps": meta["steps"],
+                "enabled_steps": enabled,
+                "action_count": meta["action_count"],
+                "active": bool(active_norm and norm_p == active_norm),
+            })
+        if len(valid_paths) != len(self.macro_presets):
+            self.macro_presets = valid_paths
+            self._save_presets_state()
+        return items
+
+    def _serialize_macro_payload(self) -> Dict[str, Any]:
+        return {
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
+        }
+
     def _load_macro_internal(self, path: str):
-        events, meta = MacroStorage.load_macro_from_file(path)
+        norm_path = os.path.normpath(path)
+        events, meta = MacroStorage.load_macro_from_file(norm_path)
         self.events = list(events)
-        self.current_macro_path = path
-        self.current_macro_name = meta.get("name", os.path.basename(path))
-        self.current_macro_steps = MacroStorage.detect_macro_steps(self.events, meta)
-        self.orchestrator.total_stages = self.current_macro_steps
+        self.current_macro_path = norm_path
+        self.current_macro_meta = meta or {}
+        self.current_macro_name = self.current_macro_meta.get("name", os.path.splitext(os.path.basename(norm_path))[0])
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        self.current_macro_steps = max(MacroStorage.detect_macro_steps(self.events, self.current_macro_meta), len(stages))
+
+        saved_cfg = self.settings_mgr.config.get("macro_step_config", {}).get(norm_path)
+        valid_all = list(range(1, len(stages) + 1))
+        if isinstance(saved_cfg, list) and saved_cfg:
+            filtered = [int(s) for s in saved_cfg if isinstance(s, (int, str)) and str(s).isdigit() and 1 <= int(s) <= len(stages)]
+            self.enabled_steps = sorted(set(filtered)) if filtered else valid_all
+        else:
+            self.enabled_steps = valid_all
+
+        if norm_path not in self.macro_presets:
+            self.macro_presets.append(norm_path)
+
+        # Keep preset cache fresh
+        try:
+            self._preset_meta_cache[norm_path] = {
+                "mtime": os.path.getmtime(norm_path),
+                "name": self.current_macro_name,
+                "filename": os.path.basename(norm_path),
+                "steps": self.current_macro_steps,
+                "stage_count": len(stages),
+                "action_count": len(self.events),
+            }
+        except OSError:
+            pass
+
+        # Hot-swap preset in orchestrator so switching works even while running
+        if hasattr(self.orchestrator, "switch_active_macro"):
+            self.orchestrator.switch_active_macro(
+                norm_path,
+                enabled_steps=list(self.enabled_steps),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(self.enabled_steps)
+            self.orchestrator.total_stages = len(self.enabled_steps)
+
         self.player.load_events(self.events)
-        self.settings_mgr.config.setdefault("state", {})["last_macro_path"] = path
+        state_cfg = self.settings_mgr.config.setdefault("state", {})
+        state_cfg["last_macro_path"] = norm_path
+        state_cfg["macro_presets"] = list(self.macro_presets)
         self.settings_mgr.save()
 
     # --- JS-Callable API ---
@@ -377,12 +560,8 @@ class WebBridgeAPI:
             "version": __version__,
             "author": __author__,
             "theme": "light" if str(saved_theme).lower() != "dark" else "dark",
-            "macro": {
-                "name": self.current_macro_name,
-                "path": self.current_macro_path,
-                "steps": self.current_macro_steps,
-                "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
-            },
+            "macro": self._serialize_macro_payload(),
+            "presets": self._serialize_presets(),
             "dataset": self._get_dataset_snapshot(),
             "profiles": self._list_profiles(),
             "logs": self.logs[-80:],
@@ -428,9 +607,12 @@ class WebBridgeAPI:
             if not self.events:
                 self._append_log("No macro steps to play", "WARN")
                 return {"playing": False, "error": "No steps loaded"}
+            stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+            active_pairs = OperationOrchestrator.filter_enabled_stages(stages, self.enabled_steps)
+            events_to_play = [ev for _, stg in active_pairs for ev in stg]
             self.is_playing = True
-            self.player.play(events=self.events, loops=max(1, int(loops)), speed=float(speed))
-            self._append_log(f"Playback started ({len(self.events)} steps @ {speed}x)", "INFO")
+            self.player.play(events=events_to_play, loops=max(1, int(loops)), speed=float(speed))
+            self._append_log(f"Playback started ({len(events_to_play)} actions @ {speed}x)", "INFO")
         return {"playing": self.is_playing}
 
     def stop_all(self) -> Dict[str, Any]:
@@ -447,18 +629,104 @@ class WebBridgeAPI:
     def load_macro_path(self, path: str) -> Dict[str, Any]:
         if not path or not os.path.exists(path):
             return {"ok": False, "error": "File not found"}
+        was_running = bool(getattr(self.orchestrator, "_is_running", False))
         self._load_macro_internal(path)
         step_lbl = f"{self.current_macro_steps} Step{'s' if self.current_macro_steps > 1 else ''}"
-        self._append_log(f"Loaded '{self.current_macro_name}' (Auto-configured {step_lbl}, {len(self.events)} actions)", "SUCCESS")
+        if was_running:
+            self._append_log(f"Active preset switched to '{self.current_macro_name}' ({step_lbl}, {len(self.events)} actions) — live update applied", "SUCCESS")
+        else:
+            self._append_log(f"Loaded '{self.current_macro_name}' (Auto-configured {step_lbl}, {len(self.events)} actions)", "SUCCESS")
+        presets = self._serialize_presets()
+        macro_payload = self._serialize_macro_payload()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+        self._emit("macroUpdated", macro_payload)
         return {
             "ok": True,
-            "macro": {
-                "name": self.current_macro_name,
-                "path": self.current_macro_path,
-                "steps": self.current_macro_steps,
-                "events": [self._serialize_event(ev, i) for i, ev in enumerate(self.events)],
-            },
+            "macro": macro_payload,
+            "presets": presets,
+            "live_switched": was_running,
         }
+
+    def get_presets(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "presets": self._serialize_presets(),
+            "active_path": self.current_macro_path,
+            "running": bool(getattr(self.orchestrator, "_is_running", False)),
+        }
+
+    def add_preset_path(self, path: str, activate: bool = True) -> Dict[str, Any]:
+        if not path or not os.path.exists(path):
+            return {"ok": False, "error": "File not found"}
+        norm_p = os.path.normpath(path)
+        added = self._register_preset_path(norm_p)
+        if activate:
+            return self.select_preset(norm_p)
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+        if added:
+            meta = self._get_preset_meta(norm_p) or {}
+            self._append_log(f"Added preset '{meta.get('name', os.path.basename(norm_p))}' to workspace", "SUCCESS")
+        return {"ok": True, "added": added, "presets": presets}
+
+    def import_presets_dialog(self) -> Dict[str, Any]:
+        if not self._window:
+            return {"ok": False}
+        res = self._window.create_file_dialog(
+            webview.OPEN_DIALOG,
+            directory=_find_ballot_config_dir() or os.getcwd(),
+            allow_multiple=True,
+            file_types=("Shohoj Macro (*.shj)", "All files (*.*)"),
+        )
+        if not res:
+            return {"ok": False, "cancelled": True}
+        paths = list(res) if isinstance(res, (list, tuple)) else [res]
+        valid = [os.path.normpath(p) for p in paths if isinstance(p, str) and p and os.path.exists(p)]
+        if not valid:
+            return {"ok": False, "error": "No valid .shj files selected."}
+        added_count = 0
+        for p in valid:
+            if self._register_preset_path(p):
+                added_count += 1
+        # Activate the first newly selected preset (or keep current if none)
+        target = valid[0]
+        if len(valid) > 1:
+            self._append_log(f"Imported {len(valid)} preset(s) into workspace ({added_count} new)", "SUCCESS")
+        return self.select_preset(target)
+
+    def select_preset(self, path: str) -> Dict[str, Any]:
+        if not path or not os.path.exists(path):
+            return {"ok": False, "error": "Preset file not found."}
+        return self.load_macro_path(path)
+
+    def remove_preset(self, path: str) -> Dict[str, Any]:
+        if not path:
+            return {"ok": False, "error": "Missing preset path."}
+        norm_p = os.path.normpath(path)
+        if norm_p not in self.macro_presets:
+            return {"ok": False, "error": "Preset not found in workspace."}
+        self.macro_presets = [p for p in self.macro_presets if os.path.normpath(p) != norm_p]
+        self._preset_meta_cache.pop(norm_p, None)
+        was_active = bool(self.current_macro_path and os.path.normpath(self.current_macro_path) == norm_p)
+        if was_active:
+            if self.macro_presets:
+                self._load_macro_internal(self.macro_presets[0])
+            else:
+                self.current_macro_path = ""
+                self.current_macro_name = "Untitled Macro"
+                self.current_macro_meta = {}
+                self.current_macro_steps = 1
+                self.events = []
+                self.enabled_steps = []
+                self.player.load_events([])
+                self.settings_mgr.config.setdefault("state", {})["last_macro_path"] = ""
+        self._save_presets_state()
+        presets = self._serialize_presets()
+        macro_payload = self._serialize_macro_payload()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+        self._emit("macroUpdated", macro_payload)
+        self._append_log(f"Removed preset '{os.path.basename(norm_p)}' from workspace", "INFO")
+        return {"ok": True, "presets": presets, "macro": macro_payload}
 
     def open_macro_dialog(self) -> Dict[str, Any]:
         if not self._window:
@@ -466,11 +734,83 @@ class WebBridgeAPI:
         res = self._window.create_file_dialog(
             webview.OPEN_DIALOG,
             directory=_find_ballot_config_dir() or os.getcwd(),
+            allow_multiple=True,
             file_types=("Shohoj Macro (*.shj)", "All files (*.*)"),
         )
         if res and len(res) > 0:
-            return self.load_macro_path(res[0])
+            paths = [os.path.normpath(p) for p in res if isinstance(p, str) and os.path.exists(p)]
+            if not paths:
+                return {"ok": False, "error": "No valid .shj files selected."}
+            for p in paths:
+                self._register_preset_path(p)
+            if len(paths) > 1:
+                self._append_log(f"Imported {len(paths)} preset(s) into workspace", "SUCCESS")
+            return self.load_macro_path(paths[0])
         return {"ok": False, "cancelled": True}
+
+    def get_macro_steps_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "has_macro": bool(self.current_macro_path and self.events),
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+        }
+
+    def set_macro_steps_config(self, enabled_steps: List[int]) -> Dict[str, Any]:
+        if not self.events:
+            return {"ok": False, "error": "Please load a .shj macro file first."}
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        total = len(stages)
+        valid = []
+        for s in enabled_steps or []:
+            try:
+                num = int(s)
+                if 1 <= num <= total and num not in valid:
+                    valid.append(num)
+            except (TypeError, ValueError):
+                pass
+        valid.sort()
+        if not valid:
+            return {"ok": False, "error": "Select at least 1 step to run."}
+
+        self.enabled_steps = valid
+        if hasattr(self.orchestrator, "switch_active_macro") and self.current_macro_path:
+            self.orchestrator.switch_active_macro(
+                self.current_macro_path,
+                enabled_steps=list(valid),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(valid)
+            self.orchestrator.total_stages = len(valid)
+        if self.current_macro_path:
+            norm_path = os.path.normpath(self.current_macro_path)
+            self.settings_mgr.config.setdefault("macro_step_config", {})[norm_path] = valid
+            self.settings_mgr.save()
+
+        disabled = [i for i in range(1, total + 1) if i not in valid]
+        if disabled:
+            self._append_log(
+                f"Macro step config: enabled {', '.join(str(x) for x in valid)} (disabled {', '.join(str(x) for x in disabled)})",
+                "INFO",
+            )
+        else:
+            self._append_log(f"Macro step config: all {total} step(s) enabled", "INFO")
+
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+
+        return {
+            "ok": True,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "presets": presets,
+        }
 
     def save_macro_dialog(self) -> Dict[str, Any]:
         if not self._window:
@@ -486,11 +826,79 @@ class WebBridgeAPI:
             if not target.lower().endswith(".shj"):
                 target += ".shj"
             MacroStorage.save_macro_to_file(self.events, target, name=os.path.splitext(os.path.basename(target))[0])
-            self.current_macro_path = target
-            self.current_macro_name = os.path.splitext(os.path.basename(target))[0]
-            self._append_log(f"Saved macro to {target}", "SUCCESS")
-            return {"ok": True, "path": target, "name": self.current_macro_name}
+            norm_target = os.path.normpath(target)
+            self.current_macro_path = norm_target
+            self.current_macro_name = os.path.splitext(os.path.basename(norm_target))[0]
+            self._register_preset_path(norm_target)
+            presets = self._serialize_presets()
+            self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+            self._append_log(f"Saved macro to {norm_target}", "SUCCESS")
+            return {"ok": True, "path": norm_target, "name": self.current_macro_name, "presets": presets}
         return {"ok": False, "cancelled": True}
+
+    def get_macro_steps_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "has_macro": bool(self.current_macro_path and self.events),
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+        }
+
+    def set_macro_steps_config(self, enabled_steps: List[int]) -> Dict[str, Any]:
+        if not self.events:
+            return {"ok": False, "error": "Please load a .shj macro file first."}
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        total = len(stages)
+        valid = []
+        for s in enabled_steps or []:
+            try:
+                num = int(s)
+                if 1 <= num <= total and num not in valid:
+                    valid.append(num)
+            except (TypeError, ValueError):
+                pass
+        valid.sort()
+        if not valid:
+            return {"ok": False, "error": "Select at least 1 step to run."}
+
+        self.enabled_steps = valid
+        if hasattr(self.orchestrator, "switch_active_macro") and self.current_macro_path:
+            self.orchestrator.switch_active_macro(
+                self.current_macro_path,
+                enabled_steps=list(valid),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(valid)
+            self.orchestrator.total_stages = len(valid)
+        if self.current_macro_path:
+            norm_path = os.path.normpath(self.current_macro_path)
+            self.settings_mgr.config.setdefault("macro_step_config", {})[norm_path] = valid
+            self.settings_mgr.save()
+
+        disabled = [i for i in range(1, total + 1) if i not in valid]
+        if disabled:
+            self._append_log(
+                f"Macro step config: enabled {', '.join(str(x) for x in valid)} (disabled {', '.join(str(x) for x in disabled)})",
+                "INFO",
+            )
+        else:
+            self._append_log(f"Macro step config: all {total} step(s) enabled", "INFO")
+
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+
+        return {
+            "ok": True,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "presets": presets,
+        }
 
     def export_macro_dialog(self, fmt: str = "playwright") -> Dict[str, Any]:
         if not self._window:
@@ -507,6 +915,70 @@ class WebBridgeAPI:
             self._append_log(f"Exported macro ({fmt}) -> {target}", "SUCCESS")
             return {"ok": True, "path": target}
         return {"ok": False, "cancelled": True}
+
+    def get_macro_steps_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "has_macro": bool(self.current_macro_path and self.events),
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+        }
+
+    def set_macro_steps_config(self, enabled_steps: List[int]) -> Dict[str, Any]:
+        if not self.events:
+            return {"ok": False, "error": "Please load a .shj macro file first."}
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        total = len(stages)
+        valid = []
+        for s in enabled_steps or []:
+            try:
+                num = int(s)
+                if 1 <= num <= total and num not in valid:
+                    valid.append(num)
+            except (TypeError, ValueError):
+                pass
+        valid.sort()
+        if not valid:
+            return {"ok": False, "error": "Select at least 1 step to run."}
+
+        self.enabled_steps = valid
+        if hasattr(self.orchestrator, "switch_active_macro") and self.current_macro_path:
+            self.orchestrator.switch_active_macro(
+                self.current_macro_path,
+                enabled_steps=list(valid),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(valid)
+            self.orchestrator.total_stages = len(valid)
+        if self.current_macro_path:
+            norm_path = os.path.normpath(self.current_macro_path)
+            self.settings_mgr.config.setdefault("macro_step_config", {})[norm_path] = valid
+            self.settings_mgr.save()
+
+        disabled = [i for i in range(1, total + 1) if i not in valid]
+        if disabled:
+            self._append_log(
+                f"Macro step config: enabled {', '.join(str(x) for x in valid)} (disabled {', '.join(str(x) for x in disabled)})",
+                "INFO",
+            )
+        else:
+            self._append_log(f"Macro step config: all {total} step(s) enabled", "INFO")
+
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+
+        return {
+            "ok": True,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "presets": presets,
+        }
 
     def toggle_event(self, idx: int) -> Dict[str, Any]:
         if 0 <= idx < len(self.events):
@@ -554,6 +1026,70 @@ class WebBridgeAPI:
             return {"ok": False, "error": "Failed to parse dataset"}
         return {"ok": False, "cancelled": True}
 
+    def get_macro_steps_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "has_macro": bool(self.current_macro_path and self.events),
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+        }
+
+    def set_macro_steps_config(self, enabled_steps: List[int]) -> Dict[str, Any]:
+        if not self.events:
+            return {"ok": False, "error": "Please load a .shj macro file first."}
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        total = len(stages)
+        valid = []
+        for s in enabled_steps or []:
+            try:
+                num = int(s)
+                if 1 <= num <= total and num not in valid:
+                    valid.append(num)
+            except (TypeError, ValueError):
+                pass
+        valid.sort()
+        if not valid:
+            return {"ok": False, "error": "Select at least 1 step to run."}
+
+        self.enabled_steps = valid
+        if hasattr(self.orchestrator, "switch_active_macro") and self.current_macro_path:
+            self.orchestrator.switch_active_macro(
+                self.current_macro_path,
+                enabled_steps=list(valid),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(valid)
+            self.orchestrator.total_stages = len(valid)
+        if self.current_macro_path:
+            norm_path = os.path.normpath(self.current_macro_path)
+            self.settings_mgr.config.setdefault("macro_step_config", {})[norm_path] = valid
+            self.settings_mgr.save()
+
+        disabled = [i for i in range(1, total + 1) if i not in valid]
+        if disabled:
+            self._append_log(
+                f"Macro step config: enabled {', '.join(str(x) for x in valid)} (disabled {', '.join(str(x) for x in disabled)})",
+                "INFO",
+            )
+        else:
+            self._append_log(f"Macro step config: all {total} step(s) enabled", "INFO")
+
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+
+        return {
+            "ok": True,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "presets": presets,
+        }
+
     def browse_gsheets_credentials(self) -> Dict[str, Any]:
         if not self._window:
             return {"ok": False}
@@ -567,6 +1103,70 @@ class WebBridgeAPI:
             self.settings_mgr.set("gsheets", "credentials_path", path)
             return {"ok": True, "path": path}
         return {"ok": False, "cancelled": True}
+
+    def get_macro_steps_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "has_macro": bool(self.current_macro_path and self.events),
+            "name": self.current_macro_name,
+            "path": self.current_macro_path,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+        }
+
+    def set_macro_steps_config(self, enabled_steps: List[int]) -> Dict[str, Any]:
+        if not self.events:
+            return {"ok": False, "error": "Please load a .shj macro file first."}
+        stages = OperationOrchestrator.split_into_stages(self.events, metadata=self.current_macro_meta)
+        total = len(stages)
+        valid = []
+        for s in enabled_steps or []:
+            try:
+                num = int(s)
+                if 1 <= num <= total and num not in valid:
+                    valid.append(num)
+            except (TypeError, ValueError):
+                pass
+        valid.sort()
+        if not valid:
+            return {"ok": False, "error": "Select at least 1 step to run."}
+
+        self.enabled_steps = valid
+        if hasattr(self.orchestrator, "switch_active_macro") and self.current_macro_path:
+            self.orchestrator.switch_active_macro(
+                self.current_macro_path,
+                enabled_steps=list(valid),
+                events=self.events,
+                metadata=self.current_macro_meta,
+            )
+        else:
+            self.orchestrator.enabled_steps = list(valid)
+            self.orchestrator.total_stages = len(valid)
+        if self.current_macro_path:
+            norm_path = os.path.normpath(self.current_macro_path)
+            self.settings_mgr.config.setdefault("macro_step_config", {})[norm_path] = valid
+            self.settings_mgr.save()
+
+        disabled = [i for i in range(1, total + 1) if i not in valid]
+        if disabled:
+            self._append_log(
+                f"Macro step config: enabled {', '.join(str(x) for x in valid)} (disabled {', '.join(str(x) for x in disabled)})",
+                "INFO",
+            )
+        else:
+            self._append_log(f"Macro step config: all {total} step(s) enabled", "INFO")
+
+        presets = self._serialize_presets()
+        self._emit("presetsUpdated", {"presets": presets, "active_path": self.current_macro_path})
+
+        return {
+            "ok": True,
+            "steps": self.current_macro_steps,
+            "enabled_steps": list(self.enabled_steps),
+            "steps_info": self._get_macro_steps_info(),
+            "presets": presets,
+        }
 
     def connect_google_sheet(
         self, sheet_url: str, credentials_path: str = "", worksheet_name: str = ""
@@ -634,6 +1234,7 @@ class WebBridgeAPI:
                 "concurrency": concurrency,
                 "profile_column": str(params.get("profile_column", "")),
                 "auto_launch_profiles": bool(params.get("auto_launch_profiles", False)),
+                "enabled_steps": list(self.enabled_steps) if self.enabled_steps else None,
             },
             daemon=True,
         ).start()
@@ -642,6 +1243,49 @@ class WebBridgeAPI:
     def stop_operation(self) -> Dict[str, Any]:
         self.orchestrator.stop()
         return {"ok": True}
+
+    def mark_rows_done(self, row_numbers: List[int]) -> Dict[str, Any]:
+        eng = getattr(self.player, "csv_engine", None)
+        if not eng:
+            return {"ok": False, "error": "No dataset loaded."}
+        is_csv = hasattr(eng, "rows")
+        total = eng.get_row_count() if hasattr(eng, "get_row_count") else 0
+        if total < 1:
+            return {"ok": False, "error": "Dataset is empty."}
+
+        marked: List[int] = []
+        seen = set()
+        for r in row_numbers or []:
+            try:
+                display_row = int(r)
+            except (TypeError, ValueError):
+                continue
+            if display_row in seen:
+                continue
+            seen.add(display_row)
+            internal_idx = (display_row - 1) if is_csv else display_row
+            if is_csv and not (0 <= internal_idx < total):
+                continue
+            if not is_csv and not (2 <= internal_idx <= total):
+                continue
+            try:
+                eng.mark_row_status(internal_idx, "Status", "Complete")
+                marked.append(display_row)
+            except Exception:
+                pass
+
+        if not marked:
+            return {"ok": False, "error": "No valid rows selected."}
+
+        self._save_dataset_snapshot()
+        snap = self._get_dataset_snapshot()
+        self._emit("datasetUpdated", snap)
+        self._append_log(
+            f"Marked {len(marked)} row(s) as Complete: {', '.join(str(x) for x in sorted(marked)[:10])}"
+            + ("..." if len(marked) > 10 else ""),
+            "SUCCESS",
+        )
+        return {"ok": True, "marked": sorted(marked), "dataset": snap}
 
     def resume_manual_step(self) -> Dict[str, Any]:
         if getattr(self.orchestrator, "is_waiting_stage", lambda: False)():
@@ -759,6 +1403,7 @@ def run_web_studio():
         width=1320,
         height=820,
         min_size=(1040, 680),
+        maximized=True,
         background_color="#ECEEF2",
     )
     api.attach_window(window)

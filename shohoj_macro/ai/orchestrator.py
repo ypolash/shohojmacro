@@ -66,6 +66,12 @@ class OperationOrchestrator:
         self._is_waiting_stage = False
         self.current_stage = 0
         self.total_stages = 0
+        self.enabled_steps: Optional[list[int]] = None
+        self._macro_lock = threading.Lock()
+        self._active_macro_path: str = ""
+        self._live_template_events: Optional[list] = None
+        self._live_template_meta: Optional[dict] = None
+        self._macro_version: int = 0
         self.active_batch_range: Optional[tuple] = None
         self._active_batch_players: list = []
         self.active_row_profiles: dict[int, str] = {}
@@ -100,6 +106,71 @@ class OperationOrchestrator:
                 self.on_execution_state_change(state, curr_row, end_row)
             except Exception:
                 pass
+
+    def switch_active_macro(
+        self,
+        macro_path: str,
+        enabled_steps: Optional[list[int]] = None,
+        events: Optional[list] = None,
+        metadata: Optional[dict] = None,
+    ) -> bool:
+        """Hot-swaps the active .shj preset in a thread-safe way (works even while running)."""
+        if events is None or metadata is None:
+            if not macro_path or not os.path.exists(macro_path):
+                self.log(f"Preset switch failed: file not found ({macro_path})", "ERROR")
+                return False
+            loaded_events, loaded_meta = MacroStorage.load_macro_from_file(macro_path)
+            if events is None:
+                events = loaded_events
+            if metadata is None:
+                metadata = loaded_meta
+
+        raw_stages = self.split_into_stages(events, metadata=metadata)
+        valid_enabled = None
+        if enabled_steps is not None:
+            valid_enabled = [int(s) for s in enabled_steps if 1 <= int(s) <= max(1, len(raw_stages))]
+            valid_enabled = sorted(set(valid_enabled)) or None
+
+        with self._macro_lock:
+            self._active_macro_path = macro_path or ""
+            self._live_template_events = copy.deepcopy(list(events))
+            self._live_template_meta = copy.deepcopy(metadata or {})
+            self.enabled_steps = list(valid_enabled) if valid_enabled else None
+            self._macro_version += 1
+            active_pairs = self.filter_enabled_stages(raw_stages, self.enabled_steps)
+            self.total_stages = len(active_pairs)
+            ver = self._macro_version
+
+        preset_name = (metadata or {}).get("name") or (os.path.splitext(os.path.basename(macro_path))[0] if macro_path else "Preset")
+        if self._is_running:
+            self.log(
+                f"🔄 Live preset switched to '{preset_name}' (v{ver}, {len(events)} actions) — will apply to running work.",
+                "SUCCESS",
+            )
+        return True
+
+    def _get_active_macro_snapshot(self, fallback_events: list, fallback_meta: Optional[dict] = None):
+        """Returns (events, metadata, enabled_steps, version) atomically."""
+        with self._macro_lock:
+            evs = self._live_template_events if self._live_template_events is not None else fallback_events
+            meta = self._live_template_meta if self._live_template_meta is not None else (fallback_meta or {})
+            en = list(self.enabled_steps) if self.enabled_steps is not None else None
+            ver = self._macro_version
+        return list(evs), dict(meta), en, ver
+
+    def _interpolate_events_for_row(self, template_events: list, internal_idx: int) -> list:
+        """Deep-copies template events and interpolates {{variable}} placeholders for a row."""
+        r_events = copy.deepcopy(template_events)
+        for ev in r_events:
+            raw_val = ev.text or ev.target_value or ""
+            if "{{" in raw_val:
+                interp = self.excel.interpolate_text(raw_val, internal_idx)
+                ev.text = interp
+                ev.target_value = interp
+            elif raw_val:
+                ev.text = raw_val
+                ev.target_value = raw_val
+        return r_events
 
     def is_waiting_manual_step(self) -> bool:
         """Returns True if the orchestrator is currently waiting for user verification."""
@@ -170,6 +241,22 @@ class OperationOrchestrator:
         if current:
             stages.append(current)
         return stages or [list(events)]
+
+    @staticmethod
+    def filter_enabled_stages(stages: list, enabled_steps=None) -> list:
+        """Filter stages to only the 1-based step indices in enabled_steps (or all if None/empty)."""
+        if not enabled_steps:
+            return [(idx, stg) for idx, stg in enumerate(stages, start=1)]
+        enabled_set = set()
+        for s in enabled_steps:
+            try:
+                enabled_set.add(int(s))
+            except (TypeError, ValueError):
+                pass
+        if not enabled_set:
+            return [(idx, stg) for idx, stg in enumerate(stages, start=1)]
+        filtered = [(idx, stg) for idx, stg in enumerate(stages, start=1) if idx in enabled_set]
+        return filtered or [(idx, stg) for idx, stg in enumerate(stages, start=1)]
 
     def set_target_hwnd(self, hwnd: int):
         """Explicitly sets the target window handle to refocus before actions."""
@@ -260,7 +347,8 @@ class OperationOrchestrator:
                           profile_column: str = "",
                           fast_fill: bool = True,
                           speed: float = 1.0,
-                          concurrency: int = 1):
+                          concurrency: int = 1,
+                          enabled_steps: Optional[list[int]] = None):
         """Execute operation across dataset rows in a background worker thread."""
         if self._is_running:
             self.stop()
@@ -280,6 +368,8 @@ class OperationOrchestrator:
         self.player.on_supervised_intercept = self._handle_intercept
         self.player.fast_fill_mode = fast_fill
         self.auto_launch_profiles = auto_launch_profiles
+        if enabled_steps is not None:
+            self.enabled_steps = list(enabled_steps) if enabled_steps else None
 
         if not macro_path:
             self.log("Error: No macro file selected.", "ERROR")
@@ -362,6 +452,13 @@ class OperationOrchestrator:
             self.current_stage = 0
             self._notify_state("RUNNING", batch_rows[0], end_row)
             self.log(f"--- 🔄 Processing Batch {batch_label} ({len(batch_rows)} profiles) ---")
+
+            # Refresh active preset snapshot for each batch (supports live switching)
+            cur_tpl_events, cur_tpl_meta, cur_enabled_steps, batch_macro_ver = self._get_active_macro_snapshot(
+                template_events, template_meta
+            )
+            template_events = cur_tpl_events
+            template_meta = cur_tpl_meta
 
             # 1. Collect Row Data
             batch_rows_info = []
@@ -459,18 +556,12 @@ class OperationOrchestrator:
                     w_player.csv_engine.current_row_idx = r_info["internal_idx"]
 
                 # Interpolate macro events for this row
-                r_events = copy.deepcopy(template_events)
-                for ev in r_events:
-                    raw_val = ev.text or ev.target_value or ""
-                    if "{{" in raw_val:
-                        interp = self.excel.interpolate_text(raw_val, r_info["internal_idx"])
-                        ev.text = interp
-                        ev.target_value = interp
-                    elif raw_val:
-                        ev.text = raw_val
-                        ev.target_value = raw_val
+                r_events = self._interpolate_events_for_row(template_events, r_info["internal_idx"])
 
-                r_stages = self.split_into_stages(r_events, metadata=template_meta)
+                raw_stages = self.split_into_stages(r_events, metadata=template_meta)
+                filtered_pairs = self.filter_enabled_stages(raw_stages, cur_enabled_steps)
+                r_stages = [stg for _, stg in filtered_pairs]
+                r_stage_nos = [orig_no for orig_no, _ in filtered_pairs]
 
                 workers.append({
                     "row": r,
@@ -479,6 +570,7 @@ class OperationOrchestrator:
                     "player": w_player,
                     "events": r_events,
                     "stages": r_stages,
+                    "stage_numbers": r_stage_nos,
                     "ws_url": ws_url
                 })
                 self.active_row_profiles[r] = f"Profile {len(workers)}"
@@ -511,8 +603,9 @@ class OperationOrchestrator:
                     if stage_idx >= len(w["stages"]):
                         return True
                     stg_events = w["stages"][stage_idx]
+                    orig_step_no = (w.get("stage_numbers") or [])[stage_idx] if stage_idx < len(w.get("stage_numbers") or []) else stage_no
                     # Step 1 auto-navigation guard
-                    if stage_no == 1 and hasattr(w["cdp"], 'get_active_url'):
+                    if orig_step_no == 1 and hasattr(w["cdp"], 'get_active_url'):
                         try:
                             cur_url = (w["cdp"].get_active_url() or "").lower()
                             if any(k in cur_url for k in ["checkout", "confirmation", "complete", "b2c_1a_signinticketpro"]):
@@ -565,6 +658,26 @@ class OperationOrchestrator:
                     self._is_waiting_stage = False
                     if self._stop_requested:
                         break
+
+                    # If user switched preset while paused at stage gate, rebuild worker stages live
+                    new_tpl_ev, new_tpl_meta, new_en, new_ver = self._get_active_macro_snapshot(
+                        template_events, template_meta
+                    )
+                    if new_ver != batch_macro_ver:
+                        batch_macro_ver = new_ver
+                        template_events = new_tpl_ev
+                        template_meta = new_tpl_meta
+                        cur_enabled_steps = new_en
+                        for w in workers:
+                            w_ev = self._interpolate_events_for_row(template_events, w["internal_idx"])
+                            w_raw = self.split_into_stages(w_ev, metadata=template_meta)
+                            w_filtered = self.filter_enabled_stages(w_raw, cur_enabled_steps)
+                            w["events"] = w_ev
+                            w["stages"] = [stg for _, stg in w_filtered]
+                            w["stage_numbers"] = [orig_no for orig_no, _ in w_filtered]
+                        total_stages = max((len(w["stages"]) for w in workers), default=0)
+                        self.total_stages = total_stages
+                        self.log(f"🔄 Batch {batch_label} switched to new preset mid-run ({total_stages} stage(s)).", "SUCCESS")
 
             if self._stop_requested:
                 self.log("Operation stopped by user.")
@@ -627,6 +740,10 @@ class OperationOrchestrator:
         if concurrency > 1:
             try:
                 template_events, template_meta = MacroStorage.load_macro_from_file(macro_path)
+                with self._macro_lock:
+                    self._active_macro_path = macro_path
+                    self._live_template_events = copy.deepcopy(list(template_events))
+                    self._live_template_meta = copy.deepcopy(template_meta or {})
                 self.total_stages = MacroStorage.detect_macro_steps(template_events, template_meta)
             except Exception as e:
                 self.log(f"Failed to load macro: {e}", "ERROR")
@@ -650,6 +767,10 @@ class OperationOrchestrator:
 
         try:
             template_events, template_meta = MacroStorage.load_macro_from_file(macro_path)
+            with self._macro_lock:
+                self._active_macro_path = macro_path
+                self._live_template_events = copy.deepcopy(list(template_events))
+                self._live_template_meta = copy.deepcopy(template_meta or {})
             self.total_stages = MacroStorage.detect_macro_steps(template_events, template_meta)
             self.log(f"Loaded {len(template_events)} events ({self.total_stages} step{'s' if self.total_stages > 1 else ''}) from macro template.")
         except Exception as e:
@@ -788,25 +909,22 @@ class OperationOrchestrator:
                     self._refocus_target_window()
                     time.sleep(0.2)
 
+                # Refresh active preset snapshot for each row (supports live switching)
+                template_events, template_meta, cur_enabled_steps, row_macro_ver = self._get_active_macro_snapshot(
+                    template_events, template_meta
+                )
+
                 # Clone template and interpolate variables using CSVDataEngine's smart matching
-                events = copy.deepcopy(template_events)
-                for ev in events:
-                    raw_val = ev.text or ev.target_value or ""
-                    if "{{" in raw_val:
-                        interp = self.excel.interpolate_text(raw_val, internal_idx)
-                        ev.text = interp
-                        ev.target_value = interp
-                    elif raw_val:
-                        ev.text = raw_val
-                        ev.target_value = raw_val
+                events = self._interpolate_events_for_row(template_events, internal_idx)
 
                 # Synchronize current row index with player's CSV engine
                 if hasattr(self.player, 'csv_engine') and self.player.csv_engine:
                     self.player.csv_engine.current_row_idx = internal_idx
 
                 # Run the row stage by stage ([Step 1], [Step 2], ...)
-                stages = self.split_into_stages(events, metadata=template_meta)
-                total_stages = len(stages)
+                raw_stages = self.split_into_stages(events, metadata=template_meta)
+                active_stages = self.filter_enabled_stages(raw_stages, cur_enabled_steps)
+                total_stages = len(active_stages)
                 self.total_stages = total_stages
                 had_playback_issue = False
                 row_aborted = False
@@ -836,6 +954,22 @@ class OperationOrchestrator:
                     if self._stop_requested:
                         break
 
+                    # If user switched preset while waiting before Step 1, apply it right now
+                    new_tpl_ev, new_tpl_meta, new_en, new_ver = self._get_active_macro_snapshot(
+                        template_events, template_meta
+                    )
+                    if new_ver != row_macro_ver:
+                        row_macro_ver = new_ver
+                        template_events = new_tpl_ev
+                        template_meta = new_tpl_meta
+                        cur_enabled_steps = new_en
+                        events = self._interpolate_events_for_row(template_events, internal_idx)
+                        raw_stages = self.split_into_stages(events, metadata=template_meta)
+                        active_stages = self.filter_enabled_stages(raw_stages, cur_enabled_steps)
+                        total_stages = len(active_stages)
+                        self.total_stages = total_stages
+                        self.log(f"🔄 Row {display_row} switched to new preset before Step 1 ({total_stages} stage(s)).", "SUCCESS")
+
                     # Dynamically bind CDP to the active browser window focused by user
                     if needs_cdp:
                         found_ws = self.nst.find_running_browser_ws_url(target_hwnd=self._target_hwnd)
@@ -843,16 +977,16 @@ class OperationOrchestrator:
                             self.cdp.connect(found_ws)
                             self.log(f"🔄 Connected to active browser window for Row {display_row} ({found_ws})", "SUCCESS")
 
-                for stage_idx, stage_events in enumerate(stages):
+                for stage_idx, (orig_step_no, stage_events) in enumerate(active_stages):
                     stage_no = stage_idx + 1
                     self.current_stage = stage_no
                     if hasattr(self.cdp, 'clear_target_cache'):
                         self.cdp.clear_target_cache()
                     self._notify_state("RUNNING", display_row, end_row)
-                    stage_label = f" - Step {stage_no} of {total_stages}" if total_stages > 1 else ""
+                    stage_label = f" - Step {orig_step_no}" if len(raw_stages) > 1 else ""
 
                     # If on checkout/complete/confirmation page when starting Step 1, auto-navigate to ballot registration
-                    if stage_no == 1 and hasattr(self.cdp, 'get_active_url'):
+                    if orig_step_no == 1 and hasattr(self.cdp, 'get_active_url'):
                         try:
                             cur_url = (self.cdp.get_active_url() or "").lower()
                             if any(k in cur_url for k in ["checkout", "confirmation", "complete", "b2c_1a_signinticketpro"]):

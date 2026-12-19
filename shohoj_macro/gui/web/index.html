@@ -225,13 +225,32 @@
             <div class="ops-row">
               <div class="ops-field compact">
                 <label>Macro (.shj)</label>
-                <button class="btn-secondary full ellipsis" id="btnOpsLoadMacro">Import .shj</button>
+                <div class="ops-dropdown" id="macroDropdown">
+                  <button type="button" class="btn-secondary full ellipsis ops-dropdown-trigger" id="btnOpsLoadMacro" aria-haspopup="true" aria-expanded="false">Import .shj</button>
+                  <div class="ops-dropdown-menu hidden" id="macroDropdownMenu" role="menu">
+                    <button type="button" class="ops-dropdown-item" id="btnMacroImportDevice" role="menuitem">
+                      <span>Import preset(s) (.shj)</span>
+                    </button>
+                    <button type="button" class="ops-dropdown-item" id="btnMacroSettings" role="menuitem">
+                      <span>Setting</span>
+                    </button>
+                  </div>
+                </div>
               </div>
               <div class="ops-field dataset-group">
                 <label>CSV / Excel</label>
                 <div class="dataset-btn-row">
-                  <button class="btn-secondary full ellipsis" id="btnLoadDataset">Import CSV</button>
-                  <button class="btn-secondary" id="btnOpsGSheet" title="Connect Google Sheet">GSheet</button>
+                  <div class="ops-dropdown" id="datasetDropdown" style="flex:1 1 auto;min-width:0;">
+                    <button type="button" class="btn-secondary full ellipsis ops-dropdown-trigger" id="btnLoadDataset" aria-haspopup="true" aria-expanded="false">Import CSV</button>
+                    <div class="ops-dropdown-menu hidden" id="datasetDropdownMenu" role="menu">
+                      <button type="button" class="ops-dropdown-item" id="btnDatasetImportCsv" role="menuitem">
+                        <span>Import CSV</span>
+                      </button>
+                      <button type="button" class="ops-dropdown-item" id="btnDatasetPasteGSheet" role="menuitem">
+                        <span>Paste Google Sheet</span>
+                      </button>
+                    </div>
+                  </div>
                   <button class="btn-secondary" id="btnOpsRefreshGSheet" title="Refresh Google Sheet" style="display:none;" aria-label="Refresh Google Sheet">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polyline points="23 4 23 10 17 10"></polyline>
@@ -287,7 +306,14 @@
           <div class="glass-card ops-table-card">
             <div class="card-head">
               <h2>Dataset Trace</h2>
-              <span class="soft-badge" id="opStateBadge">IDLE</span>
+              <div class="dataset-head-actions">
+                <div class="dataset-select-actions hidden" id="datasetSelectActions">
+                  <span class="soft-badge dataset-select-hint hidden" id="datasetSelectHint">Click rows to select</span>
+                  <button type="button" class="btn-primary btn-xs btn-mark-done hidden" id="btnMarkRowsDone">Mark Done (0)</button>
+                  <button type="button" class="btn-secondary btn-xs hidden" id="btnClearRowSelection">Clear</button>
+                </div>
+                <span class="soft-badge" id="opStateBadge">IDLE</span>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="clean-table" id="datasetTable">
@@ -367,7 +393,7 @@
                 </div>
               </div>
               <div class="form-stack">
-                <div class="profile-item"><span class="profile-name">Version</span><span class="soft-badge" id="settingsVersion">v3.0.1</span></div>
+                <div class="profile-item"><span class="profile-name">Version</span><span class="soft-badge" id="settingsVersion">v3.0.2</span></div>
                 <div class="profile-item"><span class="profile-name">Engine</span><span class="soft-badge">Playwright + CDP + Win32</span></div>
               </div>
               <div class="card-actions" style="margin-top:12px;">
@@ -405,6 +431,88 @@
     </div>
   </div>
 
+  <!-- .shj Step Settings Modal -->
+  <div class="modal-backdrop hidden" id="shjSettingsModal" role="dialog" aria-modal="true" aria-labelledby="shjSettingsTitle">
+    <div class="glass-card ops-modal">
+      <div class="update-modal-head">
+        <div>
+          <span class="eyebrow">Macro (.shj) Config</span>
+          <h2 id="shjSettingsTitle">Step Manager</h2>
+        </div>
+        <button type="button" class="icon-circle update-close-btn" id="btnShjSettingsClose" title="Close">×</button>
+      </div>
+      <div class="shj-modal-tabs" role="tablist" aria-label="Macro Settings Tabs">
+        <button type="button" class="shj-modal-tab active" id="tabShjSteps" role="tab" aria-selected="true" aria-controls="panelShjSteps">Steps</button>
+        <button type="button" class="shj-modal-tab" id="tabShjPresets" role="tab" aria-selected="false" aria-controls="panelShjPresets">
+          <span>Presets</span>
+          <span class="shj-tab-count" id="opsPresetCount">0</span>
+        </button>
+      </div>
+      <div class="shj-tab-panel" id="panelShjSteps" role="tabpanel" aria-labelledby="tabShjSteps">
+        <div class="ops-modal-subrow" id="shjSettingsMetaRow">
+          <span class="ops-modal-macro-name" id="shjSettingsMacroName">No macro loaded</span>
+          <span class="soft-badge" id="shjSettingsCount">0 / 0 enabled</span>
+        </div>
+        <div class="shj-quick-actions" id="shjQuickActions">
+          <button type="button" class="btn-secondary btn-xs" id="btnShjSelectAll">Select All</button>
+          <button type="button" class="btn-secondary btn-xs" id="btnShjOnlyStep1">Only Step 1</button>
+        </div>
+        <div class="shj-steps-list" id="shjStepsList"></div>
+        <div class="shj-steps-empty hidden" id="shjStepsEmpty">
+          <p>Load a <code>.shj</code> macro file first to configure its steps.</p>
+          <button type="button" class="btn-primary" id="btnShjEmptyImport">Import from device</button>
+        </div>
+      </div>
+      <div class="shj-tab-panel hidden" id="panelShjPresets" role="tabpanel" aria-labelledby="tabShjPresets">
+        <div class="ops-modal-subrow">
+          <span class="ops-modal-macro-name" id="shjPresetsLiveHint">Select a preset to activate in workspace</span>
+          <button type="button" class="btn-secondary btn-xs ops-preset-add" id="btnAddPresets" title="Import one or more .shj preset files">+ Import .shj</button>
+        </div>
+        <div class="shj-presets-list" id="opsPresetChips"></div>
+      </div>
+      <div class="update-error hidden" id="shjSettingsError"></div>
+      <div class="update-modal-actions">
+        <span></span>
+        <div class="update-actions-right">
+          <button type="button" class="btn-secondary" id="btnShjSettingsCancel">Cancel</button>
+          <button type="button" class="btn-primary" id="btnShjSettingsSave">Save Steps</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Google Sheet Modal -->
+  <div class="modal-backdrop hidden" id="pasteGSheetModal" role="dialog" aria-modal="true" aria-labelledby="pasteGsTitle">
+    <div class="glass-card ops-modal">
+      <div class="update-modal-head">
+        <div>
+          <span class="eyebrow">CSV / Excel</span>
+          <h2 id="pasteGsTitle">Paste Google Sheet</h2>
+        </div>
+        <button type="button" class="icon-circle update-close-btn" id="btnPasteGsClose" title="Close">×</button>
+      </div>
+      <div class="form-stack">
+        <label for="pasteGsUrl">Google Sheet Link</label>
+        <input type="text" id="pasteGsUrl" placeholder="https://docs.google.com/spreadsheets/d/..." />
+        <label for="pasteGsWorksheet">Worksheet / Tab Name (optional)</label>
+        <input type="text" id="pasteGsWorksheet" placeholder="Leave blank for first tab or #gid from URL" />
+        <label for="pasteGsCreds">Service Account JSON Key</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="pasteGsCreds" placeholder="C:\path\to\service-account.json" style="flex:1;" />
+          <button type="button" class="btn-secondary" id="btnPasteGsBrowse">Browse</button>
+        </div>
+      </div>
+      <div class="update-error hidden" id="pasteGsError"></div>
+      <div class="update-modal-actions" style="margin-top:14px;">
+        <span></span>
+        <div class="update-actions-right">
+          <button type="button" class="btn-secondary" id="btnPasteGsCancel">Cancel</button>
+          <button type="button" class="btn-primary" id="btnPasteGsConnect">Connect &amp; Load</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Update Available Modal -->
   <div class="modal-backdrop hidden" id="updateModal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
     <div class="glass-card update-modal">
@@ -419,12 +527,12 @@
       <div class="update-version-row">
         <div class="update-ver-box">
           <span class="eyebrow">Current</span>
-          <strong id="updateCurrentVer">v3.0.1</strong>
+          <strong id="updateCurrentVer">v3.0.2</strong>
         </div>
         <span class="update-arrow">→</span>
         <div class="update-ver-box update-ver-latest">
           <span class="eyebrow">Latest</span>
-          <strong id="updateLatestVer">v3.0.1</strong>
+          <strong id="updateLatestVer">v3.0.2</strong>
         </div>
       </div>
 
